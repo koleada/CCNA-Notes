@@ -1,0 +1,131 @@
+Day 11 (Part 2) - Static Routing
+
+Review of Connected & Local routes form part 1
+
+every interface we configure will automaticaaly get a corresponding local and connected route in the routing table
+
+connected = a route that leads to the NETWORK the interface is connected to
+local = a route that leads to the router interface itself
+
+routers only know how to reach networks that have routes in the routing table, otherwise the router wont know where to send the traffic and it will not work. 
+
+
+
+Routing Packets: Default Gateway
+
+on linux hosts the default interface name is eth0
+
+any end host can send packets directly to destinations in their connected network 
+
+to send packets to destinations outside of their local netowk, the packets MUST FIRST BE SENT TO THE **Default Gateway** (gateway=router so basically means 'default router')
+
+default gateway configuration is also called a **default route**. it is a route to 0.0.0.0/0  (all netmask bits set to 0) so it inccluded all addressees from 0.0.0.0 to 255.255.255.255
+
+**************
+the default route is the LEAST SPECIFIC route possible, because it includes ALL ip addrs
+(over 4 billion IPs).
+alternatively, a /32 network is the most specific network bc it only points to 1 ip addr
+
+*so what the default route says is basically this: 'if there is not a more specific route send the packet to the default gateway' 
+
+its essentially a catch all for packets w/ destinations that dont have entries in routing table
+**************
+
+end hosts usually have no need to mroe specific routes, they just need to know if that want to send packets outside of local network than i should send to default gateway
+
+
+
+example:
+
+lets say pc1 wants to send a packet to pc4 which is outside of pc1's LAN - the packet would have pc1 IP as source and pc4 ip as a destination. The dest MAC addr would be the MAC of the router interface closest to pc4 and the source MAC would just be the mac of pc1's eth0 interface
+
+- to learn the dest. MAC pc1 would have to initate an ARP request to the IP of the interface we need to put in dest MAC field of our packet
+
+
+
+static routes
+
+router must have an entry in the routing table for the dest network
+
+- often there will be multiple valid next hopes when a router is trying to send a packet to a destination. if there are multiple we can configure it to load-balance between the 2 or prefer one next hop over the other
+
+- each router on the path between 2 machines NEED routes to the networks of the 2 machines 
+** this ensures 2-way reachability 
+
+*routers do NOT need routes to ALL netowrks on the path to a destination, it just needs to know where to send the packet to get it closer to the destination 
+
+
+- when we are setting up a netowkr routers will only have Connected routes that lead to the netowrk their interfaces are on (eg the interfaces are connected to the networks). this means **WE HAVE TO CONFIGURE ALL OTHER NECESSARY ROUTES MANUALLY** so there must be a 
+
+the routes all have a destination netowkr address and a next hop which explains where to send the traffic to get it closer to the destination. 
+
+**the next hops will all be addresses of adjacent router interfaces that put the packet closer to its destination
+
+
+
+Static Route Configuration 
+
+from global config mode enter:
+
+***ip route <ip-addr> <netmask> <next-hop>***
+
+again we must configure these routes on all necessary routers
+
+to test 2-way reachability (only possible with correct route configs) we just send a ping between machiens on the networks we aim to connect
+
+***source and dest IPs do not change with each hop thats made
+
+****source and dest MAC ADDRS DO CHANGE WITH EACH HOP! each hop will have a different MAC (of a different interface) it wants to get the packet to
+
+
+
+Static Route Config with exit-interface
+
+instead of configuring a next hop you can configure an exit-interface:
+
+**ip route <ipAddr> <netmask> <exit-interface>**
+
+eg "ip route 192.168.1.0 255.255.255.0 g0/0" -> g0/0 is the interface on our default gateway we want to send the packet out of. this interface should likely be connected to another router
+
+can also use next-hop and exit-interface
+
+***ip route <ipAddr> <netmask> <exit-interface> <next-hop>***
+
+
+static routes that only have an exit-interface appear as directly connected route. these routes rely on a feature called *Proxy Arp* to function. this isnt ususally a problem but **generally we stick to next-hop OR exit-interface + next-hop
+
+
+
+Default Route
+
+default route - a route to 0.0.0.0/0
+
+- the least specific route possible includes every possible dest IP
+
+- if router doesnt have more specific path it will use default route
+
+- **default route is often used to direct traffic to the internet**, more specific routes are typically seen when configuring destinations for PCs in an internal corporate network
+
+
+*if we run "sh ip route" and we see the text "gateway of last resort is not set" this means no default route has been configured
+
+*to configure the default route, we use the same command as a normal route but the network addr and netmask are all 0s:
+
+eg *ip route 0.0.0.0 0.0.0.0 <next-hop>* => next hop will be IP of interface to the internet
+
+** static routes have code 'S' in the routing table
+
+* default route canidates will have a code '*' in routing table
+
+*can have multiple default route 'canidates'
+
+
+
+
+
+
+
+
+
+
+

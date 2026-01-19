@@ -1,0 +1,53 @@
+Day 1 - Network Devices
+
+Computer Network - A digital telecommunications network which allows nodes to share resources
+
+A network is formed when two PC's are connected together via a cable through which they can share resources
+
+*Cloud in a circle symbol is often used to represent the internet*
+
+
+Client-Server:
+What is a client? -> a device that accesses a service made available by a server. (aka endpoints, these could be servers, computers, IoT, mobile etc)
+
+What is a server? -> a devices that provides functions or services for clients
+
+a computer can be a server and client at the same time
+
+
+
+Switches: 
+Instead of directly connecting endpoint machines to one another to create a network, we aggregate the connections by plugging them all into a switch. 
+
+Switches have many interface, each of which we can plug an endpoint into (usually 24+).
+
+**Switches are used to forward traffic within a local area network (LAN)**
+
+**hosts within the LAN that are plugged into a switch can share data between one another. in other words, the switch provides connectivity to hosts that are in the same LAN**
+
+**switches do not provide connectivity between LANs or to the internet**
+
+
+
+Routers:
+
+routers are used to provide connectivity BETWEEN LANs. therefore, they are used to send data over the internet 
+
+we connect our switch to the router, all endpoitns connected to that switch will then get the connectivity the router is configured to provide (eg able to send traffic to internet or other outside LAN)
+
+
+
+Firewalls:
+control network traffic entering and exiting the network
+
+firewalls can be positioned outside the LAN if u consider the internet pushing traffic to the router the firewall could go between the router and internet. The firewall could also go inside our network too, just behind the router
+
+we just want the firewall to protect all of our end devices
+
+we can make firewall rules to control exactly what types of traffic is allowed to enter and exit
+
+- monitor and control network traffic based on configured rules
+- next generation firewalls are firewalls w/ more moderen and advanced filtering options, eg application layer 
+
+network firewalls - hardware devices that filter traffic between networks
+host-based firewalls - software apps that filter traffic entering and leaving traffic on an endpoint

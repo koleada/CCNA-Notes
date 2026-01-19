@@ -1,0 +1,106 @@
+Day 21 - STP Toolkit part 4 - Loop Guard
+
+
+unidirectional links
+
+say we connect 2 switches togetther, this is typically a bidirectional link meaning that both switches can transmit to one naohter
+
+unidirectional link - a network link where data transmission occurs in only 1 direction
+
+eg switch1 can only send to sw2 but sw2 cant send to sw1.
+
+
+unidirectional links are a problem that are usually caused by layer 1 (physical) issues such as damaged cables or faulty connectors/transceivers (STP modules)
+
+unidirectional links are more commmon wiht fiber optic cables than copper utp cables. fiber optic typically uses 2 separate fibers (within a single cable). so if one fiber is damaged it can disrupt the flow of data in 1 direction while the other remains unaffected. fiber cables are also a lot easier to break, if u bend it too much it will break 
+
+
+for a fiber interface to be up/up both fibers must be connected and functional
+
+if there is a priblem with either fiber the devices should be able to detect it and disable their interfaces. this does not result in a unidirectional link, it shuts down the link completely. 
+
+if devices fail to detect the physical problem it could result in a unidirectional link
+
+
+
+the problem
+
+loop guard does not prevent unidirectional links but it can protect against the negative affect that unidirectional links have on STP
+
+
+BPDUs originate from the root birdge and forward them out of designated prots. 
+
+ex we have a netowkr of 3 switches arranged in a triangle where each one is connected to the 2 others. sw1 is root. sw2 and sw3 are connect via their g0/1 ints and sw3's g0/1 is blocking (ie because sw2 has superior root cost or bridge ID)
+
+if the sw2-sw3 link becomes unidirectional and sw2s bpdus cant reach sw3 what will happen? 
+
+assume a physical issue happens causing the unidirectional link (eg the switchs dont notice the issue)
+
+**root + non-designated ports will become designated if they stop recieving BPDUs**
+
+sw3 will assume there is no more loop in the LAN. after the max age timer expires sw3 g0/1 will become designated and stat forwarding BPDUs once max age timer runs out (switches begin to forward once max age hits 0). since sw3's BPDUs are inferior to sw2's, sw2 just ignores them. so both g0/1 ints on the sw2-sw3 connection are now designated (in forwarding state) and thus we have a loop (no ports in blockign state)
+
+so basically the problem is that on a unidirectional link, the switch connected to the broken link will stop recieving BPDUs which will make it think it should be a designated port are start forwarding. 
+
+in this situation we really want the broken interface to go fully down instead of not being detected and then creating a bad loop 
+
+
+loop guard will help with this problem:
+
+loop guard provides a mechanism to detect unidirectional links (not prevent them) and thus will prevent L2 loops
+
+- when a loop guard enabled ports max age timer counts dwon to 0 it doesnt become a designated port and start transitioning to the forwarding state. 
+	- it instead inters the *Broken (loop inconsistent)* state
+	- like broken (root inconsistent) triggered by root guard violation, this blocks the port
+	(in both cases the port remians up/up but STP blocks it)
+
+- if broken port start recieving BPDUs again it will automatically be re-enabled
+
+
+loop guard config:
+
+2 ways:
+
+1. in if-config enter *spanning-tree guard loop*
+2. in global config enter *spanning-tree loopguard default* - enables on all ports
+
+*spanning-tree guad none* - enter in if-config to disable on a certian port
+
+
+*loop guard should be enabled on root and non-designated ports (ports that are supposed to receive BPDUs)
+
+
+once we turn loop guard on, if a link becomes unidirectional and disables a port with loop guard on it, well see a message in the CLI saying loop guard blocked the port
+
+when we run *sh spann* we will see BKN* in the sts column and "*LOOP_Inc" all the way to the right
+
+
+loop guard will then automatically unblock it if the port begins recieving again. this too will give us a message in the CLI saying the port has been unblocked
+
+
+
+loop guard + root guard 
+
+these features are mutally exclusive meaning they cannot be enabled on the same port at the same time because they server very different pruposes. 
+
+root guard - meant to prevent desginated ports from becoming root ports
+loop guard - meant to prevent non-designated or root ports from becoming designated ports
+
+
+if we configure loop guard on a port (from if-config) and then after configure root guard, loop guard will be disabled and vice versa
+
+if loop guard is enabled by default (spann loopguard default) and u configure root guard on a port loop guard will be disabled - **the more specific config (interface vs global) takes affect
+
+
+
+
+
+
+
+
+
+
+
+
+
+

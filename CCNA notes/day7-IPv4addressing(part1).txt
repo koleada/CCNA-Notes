@@ -1,0 +1,181 @@
+Day 7 - IPv4 Addressing Part 1
+
+
+layer 3 (network) review
+
+- provides connectivitiy between end hosts on different networks (outside of the LAN)
+- provides logical addressing (IP address)
+- provides path selection between source and destination (increase efficiency)
+- routers operate at layer 3 
+
+
+
+ROUTING:
+
+all machines in a LAN will have IPs in the same subnet range
+
+a LAN comprised of two switches connected to one aother, each one having unqiue end machines connected to it is just 1 LAN. switches only extend a network they dont separate networks
+
+however, what if we have a router in between the 2 switches, so each switch is plugged in to a different router interface, the switches are no longer connected. this would effectively split the network into 2 different networks. 
+
+so for example, the machines connected to switch1 could be on subnet 192.168.1.0/24 and the machines connected to switch2 could be on subnet 192.168.2.0/24
+
+in those subnet examples the network is represetned by 192.168.1 and 192.168.2 - only the last digit changes to represent the different end hosts. the /24 subnet indicates that only the very last number will change
+
+
+with this new network that includes a router, the broadcast request will only be broadcast to machines ON THE LAN WHERE THE BROADCAST WAS SENT. it will NOT go through the router at all. 
+
+
+
+IPv4 Header 
+
+theres a bunhc of fields well larn ab later
+
+there are fields for source and dest IP address
+
+the source and dest fields are 4 bytes (32 bits ) in length, meaning this is the size of an IP addr
+
+
+
+IPv4 Address:
+
+for example addr 192.168.1.254 
+
+each of the 4 groups of digits represents 8 bits(1 byte)
+
+if we write these out using binary wed get: 11000000.10101000.00000001.11111110
+
+binary for each 8 bits the numbers represented are 128.64.32.16.8.4.2.1
+
+if theres a 0 in a respective place that just means its 0, if theres a 1 than the include the value of whatever position the 0 belongs in 
+
+each of the 8 bit binary groups are called octets 
+
+
+binary -> decimal
+
+ex. 10001111 => 128+0+0+0+8+4+2+1 = 143
+
+ex. 01110110 => 0+64+32+16+0+4+2+0 = 118
+
+
+decimal to binary 
+
+ex 221 => 221-128=93-64=28-16=12-8=4-4=0 so, 11011100
+
+
+
+What does the /24 actually mean?
+
+an IP addr is 32 bytes - what does it mean when theres a /24 subent? 
+
+- it shows that the first 24 bits represents the network portion of the IP and the remaining 8 represent the end devices
+
+
+
+ex. 154.72.111.32/16 => what peice is the network and what piece is the host potion?
+
+- the fist half is the network poriton and the second half is the host portion
+
+ex 12.128.251.23/8 => first 8 bits are network portion (1st octet) remaining 3 octets are host portion
+
+
+
+IPv4 Address Classes:
+
+all IPs are split up into 1 of 5 classes, based off their first octet
+
+class A: first octet=0xxxxxxx, first octect decimal range= 0-127   prefix - /8
+class B: first octet=10xxxxxx, first octect decimal range= 128-191 prefix - /16
+class C: first octet=110xxxxx, first octect decimal range= 192-223 prefix - /24
+class D: first octet=1110xxxx, first octect decimal range= 224-239
+class E: first octet=1111xxxx, first octect decimal range= 240-255
+
+well be focusesing on classes A,B and C
+
+class D addresses are reserved for multicast  addresses 
+class E is reverse for expeirmental addresses
+
+
+
+
+*the end of the class A first octet is typically said to range to 126 not 127 but why?
+
+all IPs beginning with 127 are reversed for loopback addresses ranging from 127.0.0.0-127.255.255.255
+
+**Loopback address range is technically part of class A**
+
+these are used to test the network stack (think OSI/TCP/IP) on some end device
+
+if any machine sends traffic to this IP range, the traffic is simply processed back up (eg recieved by) the same machien that sent the traffic as if it were traffic recieved by another device
+
+
+
+ex 12.128.251.23/8 is class A, 154.78.111.32/16 is class B, 192.168.1.254/24 is class C
+
+in class A there are very few different network addresses but many different hosts allowed on each network. eg because only the first octet is network portion and the remainiing 3 are for end devices
+
+Class C is the opposite - it allows for a ton of different network addresses but very few end devices on each network (eg first 3 octets are network portion, remaining 1 is for end devices)
+
+
+Class A - can have 2^7 networks, and 2^24 addresses per network 
+Class B - can have 2^14 networks and 2^16 addresses per network
+Class C - can have 2^21 networks and 2^8 addresses per network
+
+side note: for each of the addresses per network, this includes some reserved addresses. the first address in every network is the network address and cannot be assigned, additionally, the last address on every network is the **broadcast address** which is the layer 3 address used to send traffic to all hosts on the network
+
+
+
+Netmask 
+
+new equipment allows users to just enter the subnet mask just with slashes eg /8 when configuring a netowrk. the cisco stuff is a bit more annoying and makaes us write it as 4 octets like how a normal IP is written. 
+
+the end device range is all 0s and the network portion is 255
+
+Class A: /8 = 255.0.0.0
+Class B: /16= 255.255.0.0
+Class C: /24= 255.255.255.0
+
+
+
+Network Address
+
+if the host portion of the network address is ALL 0s(binary) than that address is the **network address**
+
+this address is simply used to refer to the network itself
+
+network address cant be assigned to a host
+
+network address is technically the first address in a network, but the first useable address is +1 to the network address. eg network addr=192.168.1.0/24 first useable = 192.168.1.1
+
+
+
+Broadcast Address 
+
+this is the last address in a netowrk
+
+this address has ALL 1s(binary) in the host portion of the address. 
+
+this address cant be assigned to a host
+
+this is considered the last address but the last useable address is -1 of the broadcast
+
+eg if broadcast is 192.168.1.255, last useable is 192.168.1.254
+
+used to send a packet to all hosts on the netwrok
+
+so if we want to send a braodcast the packet would have a dest IP of the broadcast address and a dest MAC of FFFF.FFFF.FFFF (broadcast MAC)
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,290 @@
+Day 21 - Spanning Tree Protocol Part 2
+
+spanning tree port states:
+
+STP port state | stable/transitional
+------------------------------------
+blocking 	   | stable
+listening	   | transitional
+learning 	   | transitional
+forwarding	   | stable
+(disabled) 
+
+(the disabled state is just used for shutdown interfaces)
+
+- root/designated remain stable in forwarding state
+- non-designated remain stable in blocking state
+
+(ports are only stable as long as there are no changes in the network topology)
+
+- listening and learning are transitional states which are passed through when an interface is actived or when a blocking port must transition to a forwarding state due to a change in netowrk topology
+
+
+
+Blocking state:
+
+non-designated ports are in a blocking state
+
+interfaces in a blocking state are effectively disabled to prevent loops
+
+interfaces in blocking state do no send/recieve regular network traffic (normla traffic will jsut be dropped)
+
+interfaces in a blocking state do recieve STP BPDUs
+
+interfaces in a blockign state do NOT forard STP BPDUs
+
+interfaces in a blockign state do NOT learn MAC addrs
+
+
+
+Listening State
+
+after the blocking state interfaces with the designated or root role enter the listening state
+
+only designated or root ports enter the listening state (non-designated are always blocking)
+
+listening state is 15 seconds long by default. this is determined by the *forward delay* timer
+
+- an interface in the listening state ONLY forwards/recieves STP BPDUs
+- an interface in the lsitening state does NOT send/recieve regular traffic
+- an interface in the lsitening state does NOT learn MAC addrs from regular traffic
+
+
+
+Learning State
+
+- after the Listening state, a designated or Root port will enter the Learning state
+
+the learning state is 15 seconds long by default (this is also determined by the *forward delay* timer similar to listening)
+
+-an interface in the learning state ONLY sends/recieves STP BPDUs
+- an interface in learning state foes NOT send/recieve regular traffic
+- an interface in learning state DOES learn MAC addrs from regular traffic that arrives on the interface
+
+
+
+Forwarding state:
+
+root and designated are in forwarding state (when stable)
+
+a port in forwarding state operates as normla
+
+- a port in forwarding state sends/recieves BPDUs
+- a port in forwarding state sends/recieves normal traffic
+- a port in forwarding state learns MAC addrs
+
+
+
+STP Timer | Purpose | Duration 
+hello | how often root bridge sends hello BPDUs | 2 sec
+forard delay | how long switch stays in lsitening/learning state | 15 sec (each state)
+max age | how long an interface will wait after ceasing to recieve hello BPDUs to change STP topology |20 sec (10x hello)
+
+
+
+Max Age Timer:
+
+basically each time a root port receives a hello BPDU from the root bridge the max age timer resets. since the hello timer is 2 seconds, typically the max age will get to 18 then it will reset. 
+
+but what if a failure occurs at a connection between 2 switches somewhere in our topology?
+
+the root bridge will still send BPDUs and the other switches will still forward them. however if we have a designated port where the failure occurs, that port will be down so the port its connected to will not recieve BPDUs. this will make the max age timer for the port expecting to recieve BPDUs to continue to keep decreasing past 18 
+
+- if another BPDU is recieved before the max age hits 0 the time will reset to 20 sec and no change happens 
+
+- if naother BPDU is NOT recieved, the max age timer counts down to 0 and the swtich will reevaluate its STP choices, including the root bridge, local root, designated, and non-designated ports
+
+- if a non-designated port is selected to become a designated or root port, it will transition from the blocking state to the listening state (15 sec), learning state (15 sec), and then finally the forwarding state. So, it can take a total of 50 seconds for a blocking interface to transition to forwarding. 
+
+*these timers and transitional states are to make sure that loops are not accidentally created by an interface moving to a forwarding state too soon.
+
+
+********************
+- a forwarding interface can move directly into a blockign state (there is no worry about creating a loop by blocking an interface)
+
+- a blocking interface CANNOT move directly to a forwarding state. it must go thru the listening and learning states. 
+********************
+
+
+
+Spanning Tree BPDU (Bridge Protocol Data Unit)
+
+*Cisco PVST+ uses a dest MAC of 10:00:0c:cc:cc:cd for its BPDUs* (could be on test)
+
+PVST = older version onyl supports ISL trunk encapsulation (not used anymore)
+PVST+ = newer supports 802.1q
+
+
+*Regular STP (not cisco PVST+) uses Dest MAC of 0180.c200.0000* (could be on test)
+
+
+BPDU Fields:
+
+protocol Identifier - always 0x0000 for STP
+protocol version identifier - for classic STP its 0
+BPDU Type - a few types one is configuration 0x00
+
+Root Identifier - included root bridge priority, root bridge system ID extension (vlan ID), and root bridge system ID which is jsut the MAC addr of the root bridge
+
+root path cost - will be 0 if its the root bridge
+
+bridge identifier - if subfields in this field are the same as the Root id section we know were looking at the root bridge. 
+
+port identifier - 0x8002 for example, 80 in hex = 128 which is default port priority, 02 is the number of the port itself
+
+message age - this is another sort of timer/counter. it begins at 0 at the root bridge then increases by 1 each time it is forwarded. (also does some stuff for max age but we dont need to know it)
+
+the BPDU also includes max age, hello time, and forward delay timers
+
+
+**the STP timers on the root bridge determine the STP timers for the entire network even if they are configured differently. 
+
+
+
+Spanning Tree Optional Features (STP Toolkit)
+
+portfast:
+
+can be enabled on interfaces that are connected to end hosts. these are designated ports in a forwarding state. however when they are first turned on or connected to the PCs they must go thru the listening and learning states which takes 30sec
+
+portfast allows a port to move immediately to the Forwarding state, bypassing lsitening and learning states. If used it MUST BE ENABLED ONLY ON PORTS CONNECTED TO END HOSTS. otherwise it could cause a L2 loop 
+
+*int <int>* - enter int config mode
+*spanning-tree portfast* - enabled portfast on the port
+
+- portfast will only work on access ports, NOT trunking ports. This is because trunks are typically used for switch to switch connections. we can still configure portfast on a trunk port it just wont do anything
+
+
+in global config mode we can also just enter:
+
+***spanning-tree portfast default*** 
+
+this enabled portfast on ALL ACCESS PORTS (not trunk ports)
+
+
+portfast is great for quickly getting ports connected to end hosts up and running but there are risks. 
+
+for example, if we enabled port fast on 2 ports on 2 different switches and some coworker ends up using those ports to connect to a thrid switch. this would cause a loop bc both ports with portfast are designated 
+
+portfast can also cause loops if network cabling is changed without proper caution. 
+
+there is a risk to using portfast
+
+
+
+BPDU Guard
+
+this works to eliminate the risk of L2 loops
+
+- if an interface with BPDU guard enabled recieves a BPDU from another switch, the interface will be shut down to prevent a loop from forming 
+
+*int <int>* - enter int config
+*spanning-tree bpduguard enable* - turn on 
+
+or 
+
+from global config enter:
+**spanning-tree portfast bpduguard default** - enables it on all portfast-enabled interfaces
+
+so just interfaces w/ portfast get bpduguard put on it with the default. 
+
+
+BPDU Guard will fully shutdown a portfast port if it recieves a BPDU 
+
+how do we enabled a port that was disabled by BPDU guard? 
+
+- we just *shutdown* the interface then do **no shutdown**. 
+
+if we do this when the guarded interface is still connected to a switch, it will just shutdown again so be sure to fix the problem before turning it back on 
+
+
+portfast/bpdu guard are really the only STP optional features we need for CCNA
+
+
+other optional features:
+
+root guard - if u enabled root guard on an interface, even if it recieves a superior BPDU (lower bridge ID) on that interface, the swtich will not accept the new switch as the root bridge. the interface will be disabled. 
+
+loop guard - if u enabled loop guard on an interface, even if the interface stops recieving BPDUs it will not start forwarding. the interface will be disabled. 
+
+
+
+STP configurations
+
+**spanning-tree mode ?** - 3 options: mst (dont need to know), pvst (classic), and rapid-pvst (this is what most modern switches use well talk ab it soon)
+
+**spanning-tree mode <mode>**
+
+
+configuring primary root bridge:
+
+we can choose the root bridge and even choose a secondary root bridge which will becomen the root bridge if the current one fails
+
+
+set primary root bridge:
+
+*spanning-tree vlan <vlan-number> root primary* - (from global config) 
+
+this command sets the STP priority to 24576. if another switch has a priority lower than 24576 it sets this switches priority to 4096 less than the other switches priority. 
+
+basically makes a switch have the lowest priority making it the root bridge. 
+
+the command basically just runs 3 other commands:
+
+*spanning-tree mode pvst*
+*spanning-tree extend system-id*
+*spanning-tree vlan <vlan-num> priority 24576*
+
+
+set secondary root bridge:
+
+*spanning-tree vlan <vlan-number> root secondary* 
+
+this command functions basically the same as the other one except it sets the priority of the specified VLAN to 28672 (slightly larger than the priority used to set primary)
+
+
+for both of these we could just set the priority ourself, these 2 commands jsut save time so we dont have to remeber/calculate the 4096 bridge priority increments. 
+
+
+
+STP Load Balancing
+
+*root bridge settings we configure only apply to a single VLAN. so if we configure bridges it will just be for a single vlan and all other vlans will just have the default configs
+
+this allows us to do STP load balancing as we can configure different ports to be in the blocking state
+
+*if we have multiple vlans in a network, blocking the same interface in each VLAN is a waste of interface bandwith. the connection will be doing nothing besdies waiting for a failure so it can start forwarding. 
+
+however, if we configure a different root bridge for different VLANs, there will be different ports that get blocked
+
+
+
+Configure STP Port Settings:
+
+2 main settings - cost and port-priortiy 
+
+both of these are configured on a per VLAN basis 
+
+cost - used to determine root port different costs for different speeds as weve seen
+
+port-priority - final tie breaker in determining root port
+
+we may want to change these to change the result of the root/designated port selection process
+
+
+*int <int>*
+
+*spanning-tree vlan <vlan-number> cost <cost>*
+
+*spanning-tree vlan <vlan-number> port-priority <priority>*
+
+
+
+
+
+
+
+
+
+
+

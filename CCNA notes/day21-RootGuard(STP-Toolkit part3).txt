@@ -1,0 +1,81 @@
+Day 21 - STP Toolkit Part 3 - Root Guard
+
+Root bridge placement 
+
+why is it important to ensure that a specific switch remains the root bridge?
+
+- STP prevents loops by electing a root bridge and ensuring that each other switc hhas **ONLY 1 valid path* to reach it
+
+- you should NOT randomly select the root bridge. some things to consider for selection:
+	- Optimal traffic flow
+		- minimize latency and congestion
+	- stability and reliability
+
+
+optimal traffic:
+generally speaking, end devices will mostly be communicating to devices outside of the LAN eg to devices across the internet or WAN. so we want to ensure all of these devices have an optimal path to the router
+
+for the above reason, we typically choose the switch that is connected to the router to be the root bridge as this ensures all devices have an optimized path to reach it
+
+
+stability/reliability:
+we want our root bridge to be the msot stable and reliable for as logn as possible. so if we use many different types of switches in our LAN we want to choose oen of the more advanced, newer switches to be the root bridge. 
+
+
+
+the problem
+
+- within your own LAN u can easily control the root bridge by setting its priority to 0
+	- but there are cases where u may connect your LAN to other switches outside of your direct control. eg a service provider offering metro ethernet service (used to connect sites within a metropolitan area network) to customers could need to plug our switch into one of theirs
+
+so for example if we set priority of one switch in our LAN to 0 then connect our LAN to a metro eth service providers network they could also have a switch with priority of 0. then its just up to the 2 switches MAC's to determine if our root bridge changes (lowest MAC is root bridge). this of course could cause big issues if the root bridge changes without us knowing or wanting it to change
+
+
+Root guard can be configure to protect your STP topology by preventing your switches from accepting **superior BPDUs** from switches outside of our contol
+
+	superior bpdu = bpdu thats superior in STP algo eg claiming better root bridge ID
+
+if u want to ensure root birdge remains in your LAN u can configure root guard on the ports connected to switches outside of your control. 
+
+
+**spanning-tree guard root** - enter this from if-config
+
+**can only be done in if-config theres no way to do it in gloabl config like bpduguard or portfast. that is because we do not want this on all ports. it work by being placed on ports that connect your LAN to someone elses LAN
+
+
+if a root guard enbaled port recieves a bpdu it will enter a *Broken* (root inconsistent) state effectively disabling it. 
+
+	- the port will not be able to forward frames, will just discard any frames it sees. 
+
+so if this is used on all ports that connect to an outside LAN it will prevent the root bridge from changing to a switch in that other LAN. 
+
+
+
+to re-enable a port disabled by root guard we must first solve the issue that disabled the port
+
+root guard again will typically be used when connecting 2 networks eg a customer and a service provider so the 2 parties will have to work together to fix it
+
+to fix it, the disabled port must stop recieving superior BPDUs. we can do this by:
+
+- telling the other party to increase the priority of their root bridge
+
+
+once the superior BPDUs recieved age out the ports will automatically be re-enabled. (BPDU max age is 20 seconds by defualt)
+
+
+
+again to configure root guard we only need to enter a single command on all the interfaces that connect to another LAN.
+
+the command is *spanning-tree guard root*
+
+we can verify a port was disabled by root guard by entering *sh spann* we then look at the interfaces in the output. if any interfaces have "BKN*" in the sts (status) column, and "*ROOT_INC" all the way on the right side of it that means it was disabled by root guard
+
+in our example, the service provider would configure root guard to protect against the customers root bridge disrupting their STP topology. the customer would increase the priority of their root bridge but NOT configure root guard. if the configured it then the ports would just be disabled if they get superior BPDUs and there is no advantage to using a service provider if u cannot communicate over their netowrk
+
+
+so this is something that is very situation dependant. the customer would not want to configure it but the service provider would since a customer netowrk should not affect the network of the service provider
+
+
+
+
+ 

@@ -1,0 +1,89 @@
+Day 13 - Subnetting Part 1
+
+IPv4 address classes review 
+
+A - first octet must begin with 0, 0.0.0.0-127.255.255.255 (some of these are reserved) /8
+B - First octet must begin with 10, 128.0.0.0-191.255.255.255 /16
+C - first octet begins with 110, 192.0.0.0-223.255.255.255 /24
+D - first octet begins with 1110. 224.0.0.0-239.255.255.255
+E - fist octet begins with 1111, 240.0.0.0-255.255.255.255
+
+different prefix lengths allow for different number of networks and addresses per network 
+
+
+IANA - the IANA (Internet Assigned Numbers Authority) assigns IPv4 addresses/networks to companies based on their size. for example a very big company might get a class A or class B network while a small company may get class C.
+
+this system led to a lot of wasted IP addresses. 
+
+point-to-point netowkr - a network connecting 2 points eg 2 routers maybe used to connect 2 different buildings of a company
+
+point to point netowkrs only havw 2 end devices eg the 2 connected routers. so this netowrk would be given a class C netowkr even though there are only 2 devices, meaning there are 252 (broadcast and network addrs) IPs that are completely unused. 
+
+ex. a company needs ip addressing for 5000 end hosts. class C will not be enough addrs, so a class B must be used which would result in like 60,000 wasted addresses 
+
+theres not enough IP addresses so we cant afford to be wasting IPs. 
+
+CIDR was introduced to make IP classes more flexible and able to be further broken up. this allows for increased efficiency and less waste. 
+
+the smaller netowkrs (created by breaking up larger networks) are called *subnets*
+
+
+lets redo the point ot point network discussed earlier that only connects 2 routers togther. this netwokr was originally a /24 which made 252 wasted addresses. we could cut down waste by just using a subnet that allows for 2 useable addresses
+
+**2^(#host bits) - 2 = useable addresses ***
+
+ex for /24 network 2^(8)-2 = 254 useable addrs (/24 has 8 host bits, and 24 network bits)
+
+/25 = 2^(7)-2 = 126 useable addrs (255.255.255.128 network mask)
+/26 = 2^(6)-2 = 62 useable addrs (255.255.255.192 network mask)
+/27 = 2^(5)-2 = 30 useable addrs (255.255.255.224 (network mask)
+/28 = 2^(4)-2 = 14 useable addrs (255.255.255.240 netowrk mask)
+/29 = 2^(3)-2 = 6 useable addrs (255.255.255.248)
+/30 = 2^(2)-2 = 2 useable addrs (255.255.255.252)
+
+so now we could use the /30 subnet for the p2p netowkr (2 useable addrs), we would than be able to use the remaining addresses in the /24 address block we were assigned in other subnets
+
+/31 = 2^(1)-2 = 0 useable addrs  (255.255.255.254 net mask)
+
+even though there are 0 useable addrs it is still possible to use a /31 mask for a p2p netowrk
+its because on a netowkr iwht only 2 devices connected to eathother, there is no need for  broadcast/netowkr addrs so we can get away with not using them 
+
+on cisco devices if we try to configure a router interface to have a 255.255.255.254 subnet mask well get a warning tell use to only use /31 mask on p2p 
+
+so for p2p netowrk we should be using /31 netmasks 
+
+/32 - netmask = 255.255.255.255 2^0-2=-1 useable addrs? cant really use /32 for the normal stuff but can be used for some things well dicuss later in the course. 
+
+
+subnetting ex 
+
+1 router connecting 4 networks each needing 45 hosts 
+
+we recieve IP of 192.168.1.0/24 we must divide this into 4 subnets that can accomidate the number of hosts required 
+
+each network will require 47 addrs (45 hosts + broadccast + network)
+
+subnet calcs:
+
+47(addrs)*4(netowkrs) = 188 (good bv we have 256 addrs in class C)
+
+/26 netowrk = 2^(6)-2 = 62 useable  -- this will be perfect, more than we need but this is the least waste possible 
+
+this is what wed have to use. to figure thsi out basically start at the smallest value of n (eg 1 or 2 unless p2p) and keep trying until we find the first one that can accept the number of addrs we need 
+
+
+IPs of the 4 subnets (from above ex)
+
+**62 useable addresses per subnet, 64 addresses total**
+
+subnet 1 - 192.168.1.0 - 192.168.1.63
+subnet 2 - 192.168.1.64 - 192.168.1.127
+subnet 3 - 192.168.1.128 - 192.168.1.191
+subnet 4 - 192.168.1.192 - 192.168.1.255
+
+
+network addresses .0, .64, .128, .192 => just +64 each time
+
+
+
+

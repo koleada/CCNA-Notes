@@ -1,0 +1,188 @@
+Day 15 - Subnetting part 3 (VLSM)
+
+Subnetting Class A networks
+
+8 network bits and 25 host bits
+
+so 2^7 networks = 128 networks and 2^24 addrs per network = 16,777,216
+
+still, the subnettting process is exactly the same 
+
+
+
+ex. 10.0.0.8/8 network, need to create 2000 subnets. what prefix? and how many useable addr/subnet
+
+/12 = 4 borrowed = 2^4 = 16 netowrks
+
+/16 = 8 borrowed = 2^8 = 256 networks
+
+/20 = 12 borrowed = 2^12 = 4096
+
+/18 = 10 borrowed = 2^10 = 1024
+
+/19 = 11 borrwoed = 2^11 = 2048  **this is the one
+
+
+32-19 = 13, so we have 13 host bits. thus we have 2^(13)-2 = 8190 useable addrs / subnet
+
+
+
+ex. pc1 has ip of 10.217.182.223/11. identify the following for pc1's subnet:
+1. network addr
+2. broadcast
+3. first useable
+4. last useable
+5. # useable addrs 
+
+00001010.110|11001
+
+so network is 00001010.110|00000.00000000.00000000 = 10.192.0.0
+
+broadcast would be 00001010.110|11111.11111111.11111111 = 10.223.255.255
+
+first useable is 10.192.0.1
+
+last is 10.223.255.254
+
+# useable = 2^(32-11)-2 = 2,097,150
+
+
+
+VLSM = Variable-Length Subnet Masks 
+
+until now weve only been subnetting with FLSM (fixed length subnet masks) this means that  all subnets use the same prefic length (eg subnettting a class C network into 4 subnets using /26)
+
+VLSM - the process of creating subnets of different sizes to make your use of network addrs more efficient
+
+VLSM is more complex
+
+
+
+ex. company w/ 4 locations each having their own LAN. so we have 2 routers connected via a Point to point connection. LAN A has 110 hosts, LAN B has 8, LAN C has 29 and LAN D has 45
+
+the assigned IP range is 192.168.1.0/24
+
+
+steps to solve: 
+
+1. Assign the largest subnet at the start of the address space
+2. assign second largest after
+3. repeat until all subnets have been assigned addrs 
+
+so for our order well start with LAN A, than LAN D, than LAN C, then LAN B and finally the Point to point network for the routers
+
+lan A:
+110 hosts needed. /26 = 6 host bits 2^6-2=62. 
+
+2^7-2 = 126 useable so this is what well use 
+
+7 host bits means /25 
+
+so LAN A is 192.168.1.0-192.168.1.127
+
+
+LAN D:
+45 hosts needed 
+
+2^5-2 = 30 
+
+2^6 = 64 so this is what well use so /26
+ 
+so LAN D is 192.168.1.128-192.168.1.191
+
+
+LAN C
+29 hosts
+
+2^5 = 32 so well use that so /27
+
+so LAN C is 192.168.1.192-192.168.1.223
+
+
+LAN D 
+8 hosts 
+
+2^4 = 16 have to use this bc 2^3-2 = 6
+
+so this is /28
+
+so LAN D is 192.168.1.224-192.168.1.239
+
+
+Point to point
+
+only need 2 addrs
+
+network addr for this p2p is 192.169.1.240
+
+**/31 subnets can be used for this BUT for the CCNA its recommended NOT to use /31
+
+well instead use /30 which has 2 useable, 4 addrs total 
+
+so p2p is 192.168.1.240-192.168.1.243
+
+
+with this subnetting we still have some addrs leftover and were able to eb super efficent with our addressing 
+
+
+
+
+LAB 
+
+subnet 192.168.5.0/24 network where there are 4 LANs within it. LAN1 needs 45 hosts, LAN2 needs 64 hosts, LAN3 needs 14 and LAN4 needs 9. **theres also a point to point connection between 2 routers so we must handle that too
+
+***must start to configure from largest to smallest!!!!
+
+LAN1: 
+2^5 = 32
+2^6=64 so well have to use this which is /26
+
+so LAN1 is 192.168.5.128-192.168.5.191
+
+/26 = 255.255.255.11000000=.192
+
+
+LAN2:
+will have to use /25 2^7=128 hosts, cant do /26 bc we need 64 useable addrs
+
+so LAN2 is 192.168.5.0-192.168.5.127
+
+/25 = 11111111.11111111.11111111.11100000 = 255.255.255.224
+
+
+LAN3:
+
+2^4 = 16 - 2 = 14 perfect. /28 
+
+so lan3 is 192.16.5.192-192.168.5.207
+
+/28 = .11110000 = .240
+
+
+LAN4: 
+
+2^4 agian, /28
+
+so lan4 is 192.168.5.208-192.168.5.223
+
+
+p2p network:
+
+/30 => 2^2 = 4 addrs, 2 useable
+
+so 192.168.5.224-192.168.5.227
+
+left router got .225 ip, right will have .226
+
+/30 = 255.255.255.11111100 = .252
+
+
+**we then have to configure static routes so each PC can ping one another. the entire network consists of 2 routes, each router has 2 subnets attached that have end devices and the 2 routes are connected to eachother with a point to point connection 
+
+so for each router, we only need to add static routes to the subnets that the route is not connected to
+
+so for example, r1 is connected to LANs 1 and 2 directly, r2 is connected to lans 3 and 4 directly. so on r1 wed have to configure static routes leading to lan 3 and 4 only
+
+
+
+

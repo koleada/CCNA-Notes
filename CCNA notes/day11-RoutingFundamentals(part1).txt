@@ -1,0 +1,109 @@
+Day 11 (part 1) - Routing Fundamentals 
+
+
+what is routing?
+
+routing - the process routers use to determine the path IP packets should take to reach their destination
+
+routers store routes to all of their known desctinations in a **routing table**
+
+when routers receive packets they look in the routting table to find the best route to forward that packet
+
+
+2 main routing methods:
+
+dynamic routing - routers use dynamic routing protocols (eg OSPF) to share routing info with each other automatically and build their routing tables (covered later in course)
+
+static routing - a network admin manually congigures routes on the router(covered in pt.2)
+
+
+route:
+
+- tells the router 'to send a packer to destination X you should send the packet to *next-hop* Y' (next-hop=next router in the path to the destination)
+- or if dest is directly connected to the router, the route says 'send packet right to destination'
+- or if dest is the routers own IP the route says 'receieve the packet for yourself'(dont forward it)
+
+
+WAN - wide area network - a network that extends over a large geographical area
+
+
+Routing Table
+
+- to see a routers routing table we do: ***show ip route***
+
+2 main parts - 'codes' at the top and the actual routes below
+
+code legend lists the diferent protocols which routers can use to learn routes. 
+
+codes:
+- L=local - a route to the actual IP address configured on the interface (these have a /32 netmask)
+
+- C=connected - a route to the network the interface is connected to (with the actual netmask configured on the interface)
+
+
+when we configure an IP on an interface and enable it with *no shutdown* 2 routes (per interface) will be auto added to the routing table - a connected route and a local route
+
+
+Connected and Local routes:
+
+a **connected route** is a route to the network the interface is connected to (actual configured netmask)
+
+****
+for example if interface G0/2 has an IP of 192.168.1.1/24, the destination of the connected route will be 192.168.1.0/24 WHICH IS THE NETWORK ADDRESS. the point of connected routes is to point to the network the interface is connected to. basically provides a route to all hosts on that netowrk
+****
+
+so when the connected route is added, the router knows "if i need to send a packet to any host in the 192.168.1.0/24 network, i should send it out G0/2"
+
+
+a **local** route is a route to the exact IP address configured on the interface, a /32 netmask is used to specify the exact IP addr of the interface
+
+/32 means ALL bits are fixxed and CANNOT CHANGE
+
+so even tho the routers G0/2 has IP 192.168.1.1/24, the connected route is 192.168.1.1/32
+
+router w/ this route knows 'if i recieve a packet to this address it is for me and i wont forward it'
+
+
+********
+so in practice to think about our connected route - 192.168.1.0/24 matches all ips in range 192.168.1.0-192.168.1.255 so any host on that network the interface is conncted to. 
+
+the local address only matches the IP of the interface so its only used so the router knows if it should be receiving a packet itself
+********
+
+IMPORTANT:
+****a route **matches** a packets destination if the packets destination IP address is part of the network specified in the route**** 
+
+- we will be talking about *matches* a lot its very important in routing
+
+
+
+Route Selection
+
+if router has 2 routes (1 connected, 1 local) connected is 192.168.1.0/24 and local is 192.168.1.1/32. if the router gets a packet destined for 192.168.1.1 then it would match both routes, which route do we use in that case?
+
+**the router will choose the *most specific* matching route**
+
+ex. 192.168.1.0/24 includes 256 IPs, while 192.168.1.1/32 matches only 1 IP mkaing it more specific, so the router will choose that route (and end up recieving that packet)
+
+**most specific matching route = matching route with LONGEST PREFIX LENGTH (/32 largest)**
+
+- in the routing table there will be lines that say "ip/24 is variably subnetted, 2 subnets, 2 masks" - this just means there are 2 routes that fit in the subnet of the connected netowrk (connected and local), the connected and local each have different masks. (these are not routes, we dont really neeed to be concerned w/ them)
+
+
+*** if a router gets a packet with a destination IP that the router does not have a route for it will drop that packet
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,129 @@
+Day 10 - IPv4 Header
+
+
+OSI PDU Review 
+
+- upper level of OSI model creates some data
+- L4 header encapsulates the data  (L4 header + data = segment)
+- L3 header encapsulates the segment (L3 header + segment = packet)
+- then L2 header and trailer are added to make a frame
+
+well be focusing on the Layer 3 header today. this is what tells us how to route packets
+
+
+
+IPv4 Header
+
+version field - length of 4 bits (1/2 of an octet). just denotes the IP version used. 
+IPv4=4(0100)
+IPv6=6(0110) - if thsi is the version the rest of the header will be different 
+
+
+Internet Header Length(IHL) field - also 4 bits in length. the final field of IPv4 header (options) can be different lengths so this field is necessary to determine total length of the header. 
+- identifies the length of hte header in ****4 byte incremenets**** eg if th evalue of IHL field is 5, 5*4=20 so the length is 20 bytes!! 
+- min value is 5 so min of 20 bytes 
+- max value of 15 (60 bytes). this is the max value of 4 bits: (binary)1111=15(decimal)
+
+>so IPv4 headers have to be at least 20 bytes and no more than 60 bytes
+
+
+DSCP - Differentiated Services Code Point 
+- 6 bits in length 
+- used for QoS (quality of service)
+- used to prioritize delay-sensitive data (streaming voice, video etc)
+- basically determines what network traffic should get higher priority
+
+
+ECN - Explicit Congestion Notification 
+- 2 bits in length 
+- provides end-to-end (between 2 endpoints) notification of netowrk congestion WITHOUT DROPPING PACKETs
+- option feature that requires both endpoints as well as the underlying network infrastrucutre to support it 
+(normal networks without htis enabled drop packets if theres congestion)
+
+
+Total Length Field
+- 16 bits in length
+- indicates the total length of the packet (L3 header + Segment(L4+data))
+- measured in BYTES (NOT 4-byte incremenets like IHL)
+- min value of 20 (IPv4 header with no encapsulated data)
+- max value of 65,535 (maximum value with 16 binary bits)
+
+
+Identification Field 
+- 16 bits in length 
+- if a packet is fragmeneted due to being to large, this field is used to identify which packet the fragment belongs to 
+- all fragmentts of the same packet will have their own IPv4 header with the same value in this field
+- packets are fragmeneted if they are larger than the MTU(maximum transmission unit) which is usually 1500 bytes (same as max size of ethernet frame)
+- fragments are reassembled by the recieving host
+
+
+Flags Field 
+- 3 bits in length 
+- used to control/identify fragmenets
+- first bit(bit 0): is reserved and always set to 0
+- bit 1: 'dont fragmenet'(DF) bit used to indiciate a packet that should not be fragmeneted
+- bit 2: 'more fragmenets'(MF) bit set to 1 if there are more fragmenets in the packet set to 0 for the last fragment
+- unfragmeneted packets will always have MF bit set to 0 
+
+
+Fragment Offset field
+- length of 13 bits
+- used to indicate the position of the fragment within the original unfragmented IP packet
+- allows frag packets to be reassembled even if the frags arrive out of order
+
+
+Time to Live field
+- 8 bits in length
+- router will drop a packet with a TTL of 0 
+- used to prevent infinite loops - if a messed up packet gets sent and is never able to get to a host it will just bounce around the network and could cause major problems. the TTL prevents that as it will be dropped after certain amount of time
+- originally designed to indicate the packets max lifetime in seconds 
+- ****in reality it indicates a 'hop count' each tiem the packet arrives at a router, the router decreases the TTL by 1****
+- reccomended default TTL is 64
+
+
+Protocol Field 
+- 8 bits in length
+- indicates the protocol of the encapsulated L4 PDU
+- value of 6 means TCP and value of 17 means UDP
+- may see value of 1 for ICMP (ping)
+- value of 89 is OSPF(dynamic routing protocol - will be covered later)
+
+
+Header Checksum field
+- 16 bits in length
+- a calculated checksum used to check for errrors in the IPv4 header
+- when a router recieves a packet it calculates the checksum of the header and compares it to the one in this field of the header
+- if they dont match the router drops the packet
+- ONLY used to check for errors in THE IPv4 HEADER (not the encapsulated data)
+(tcp and udp have their own checksum fields to find errrors in encapsulated data)
+
+
+Source/Destination IP Address Fields
+- 32 bits in length each (length of IPv4 addr)
+- source - the IPv4 address of sender
+- dest - addr of reciever
+
+
+Options Field
+- length of 0-320 bits
+- this field is rarely used
+- if IHL field is greater than 5 it means that options are present
+(this isnt that important for this cert)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

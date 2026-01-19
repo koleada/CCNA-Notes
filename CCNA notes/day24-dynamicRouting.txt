@@ -1,0 +1,289 @@
+Day 24 - Dynamic Routing
+
+network topology well be using for this:
+
+4 routers, r1,r2,r3,r4. r3 connected to r1, r1 connected to r2 and r2 connected to r4. r4 also has a LAN attached to one of its other interfaces
+
+well be focusing on R1 to start. 
+
+currently, r1's routing table only has connected and local routes (since no static/dyanmic routes were configured). these routes correspond to the other routers that are directly connected to it (r3 and r2). Both r2 and r3 have 1 connected and 1 local route in r1's routing table. 
+
+
+*Network Route* - a route to a network/subnet (netmask length < /32 (under /32))
+
+*Host Route* - a route to a specific host (/32 netmask eg 1 addr). this will typically be seen on local routes in the routing table for direct connections
+
+to configure a route to a specific host we just do *ip route <host-ip> 255.255.255.255* (/32 netmask)
+
+
+
+Dynamic Routing:
+
+instead of configuring static routes on each of our routers, we can enabled a dynamic routing protocol on all of them. 
+
+once we enable the dynamic routing protocol, R4 would begin advertising that the LAN attached to it(192.168.4.0/24) cana be reached via R4. this advertisement would first be sent to R2 (the only router directly connected to R4).
+
+R2 will then add the route to its routing table and then send an advertisement to the router that is directly connected to it, R1. R2 will say that the LAN 192.168.4.0/24 *can be reached through R2*. This is because R1 doesnt know R4 exsits, its only concerned with knowing the next hop which would of course be R2. 
+
+R2 would also liekly advertise the network used to connect R2 and R4 (eg a /30 network with 2 addrs - 1 for each router interface)
+
+R1 will then advertise to R3 saying that it can reach 192.168.4.0/24 (the LAN) through R1. it will also advertise the /30 network connecting R2 and R4 that it learned from R2. and finally, it will also advertise the /30 network used for the connection between R1 and R2. 
+
+
+
+what is there is an error that causes R4s interface thats connected to R2 to go down?
+
+- the routers would learn this and remove the route(s) from the routing table. this will prevent traffic from continously being sent to a dead end.
+
+
+What if this same situation happened but we were just using static routing? 
+
+- because there is no dynamic routing protocol in use, R1 for example would not be aware that it can no longer reach 192.168.4.0/24 (the LAN connected to R4)
+
+This is a big advantage of using dyanmic routing
+
+
+*we really should make sure there is a backup route so instead of totally removing a destination network from a routers routing table, it is simply replaced by the next best route. 
+
+- to do this we would add a link connecting R3 and R4. so now R4 is connect to R2 and R3 and has the 192.168.4.0/24 LAN directly connected to it. 
+
+Now, R1 has 2 valid paths to the 192.168.4.0/24 LAN, via R2 and via R3
+
+So if things are funcitoning properly and we view R1's routing table we should see 192.168.4.0/24 can be reached via R2 (preferred route). When we shut down the int on R4 thats connected to R2 and we look at R1's routing table, well see the route was changed and now it says 192.168.4.0/24 can be reached via R3.
+
+why was the route via R2 preferred over the route via R3? 
+
+- well, the preferrred route will be the one with the lower cost. in this example r2 is connected to r4 via GigabitEth and R3 is connected to R4 via FastEth so of course the route via R2 will cost less.
+
+dynamic routing protocols use a process very similar to the STP root cost(used to determine root ports) to determine the preferrred route if multiple exist. so the costs for fastEth, GigabitEth etc are all the same and still used in determining preferred route.
+
+
+
+Dynamic Routing General Summary:
+
+- Routers can use dynamic routing protocols to advertise info about the routes they know to other routers
+
+- they form 'adjacencies'/'neightbor relationships'/'neighborships' with adjacent routers to exchange this information. **routers form these adjacencies with their directly connect neighboring routers**
+
+- if multiple routes to a dest are learned, the router determine whihch route is superior and adds it to the routing table. it uses the 'metric' of the route to decide which is superior (lower metric=superior) (metric is basically cost i think well talk ab it more later)
+
+
+
+Type of Dynamic Routing Protocols:
+
+2 main categories:
+
+- IGP (Interior Gateway Protocol)
+- EGP (Exterior Gateway Protocol)
+
+IGP = used to share routes within a single autonomous system (AS), which is a single org (eg a company)
+
+EGP = used to share routes between different autonomous systems
+
+for example lets say we have 2 companies and 2 ISPs each with their own network where COa connects to ISPa which connects to ISPb which connects to COb. each individual network is an autonomous system so within each comapny and IGP is used to exchange routing info within the company network only. however to exchange routing info between different companies eg COa exchanging with ISPa, a EGP is used. 
+
+
+all dynamic routing protocols do the same thing, share routing info and determine best paths but the algos used to do so differ a bit 
+
+
+IGP: algo types (process used to share routing info and determine best path to dest):
+
+distance vector - 2 protocols use this algo: *Routing Information Protocol(RIP)* and *Enhanced Interior Gateway Routing Protocol(EIGRP)* (wont talk ab these too much)
+
+link state - 2 protocols use this algo: *Open Shortest Path First(OSPF)* and *Intermediate System to Intermediate System (IS-IS)*(wont talk ab IS-IS much, OSPF will be our focus)
+
+
+
+EGP: algorithm type - Path Vector (only 1 EGP algo). there is only 1 EGP algo and only 1 EGP that is actually used in modern netowrks which is Border Gateway Protocol(BGP) (dont need to know much ab this for CCNA)
+
+
+
+Distance Vector Routing Protocols 
+
+- distance vector procools were invesnted before link state protocols
+
+- early examples are RIPv1 and ciscos proprietary protocol IGRP (whcih was updated to EIGRP)
+
+- distance vector protocols operate by sending the following to their directly connected neighbors:
+	- their known dest networks
+	- their metric to reach their known dest networks
+
+- this method of share route info is often called 'routing by rumor'
+
+- this name is given because the router does not know about the network beyond its neighbors. it only knows the info that its neighbors tell it
+
+- called 'distance vector' because the routers only learn the 'distance' (metric) and 'vector'(direction, the next-hop router) of each route
+
+so distance vector protocols work basically by routers sharing their routing table (or parts of it) with their neighbors
+
+the example in the beginning of these notes were an example of distance vector because each router only knew the routes that were shared with them. 
+
+routers that using distance vector protocols do NOT have a complete 'image'/understanding of the network
+
+
+
+Link State Routing Protocols:
+
+- when using a link state  routing protocol every router creates a 'connectivity map' of the network
+
+- to allow this each router advertises info about its interfaces (connected netowrks) to its neighbors. these advertisements are passed along to other routers until all routers in the network develop the same map of the network
+
+- each router independantly uses this map to calculate the best routes to each destination
+
+*In link state protocols each router gets a complete map of the network so it can calculate the best routes fully on its own. 
+
+- link state protocols use more resources (CPU) on the router bc more info is shared
+
+- however, link state protocols tend to be faster in reacting to changes in the network than distance vector protocols
+
+
+
+Dynamic Routing Protocol Metrics:
+
+- a routers route table contains the best route to each dest network it know about
+
+- if a router using a dyanmic routing protocol leanrs two different routes to the same dest, how does it determine which is best?
+
+- it uses the metric value of the routes to determine which is best. a lower metric = better
+
+- each routing protoocl uses a different metric to determine which route is the best
+
+
+in our prior example, FastEth connections have a higher metric cost then GigabitEth so the router added the path that only involved GigabitEth connections to its routing table. 
+
+
+what happens if there are 2 routes with the same metric?
+
+- if a router learns 2 or more routes via the SAME ROUTING PROTOCOL to the SAME DESTINATION (same network addr and subnet mask) with the SAME METRIC, both will be added to the routing table. Traffic will be load-balanced over both routes
+
+
+
+when we run **sh ip route** to see the routing table we can identify routes that were learned via dynamic routing protocols. for example, routes learned with OSPF with have an 'O' on the left side of the route entry
+
+the metric value also gets displayed in the output. youll see soemthing like this for dyanmic routes: [110/2] and 2 is the metric cost(2nd value in square brackets)
+
+
+so 2 routes with the same metric will both get added to teh routing table and will be load-balanced. 
+
+this load-balancing is called ***ECMP (Equal Cost Multi-Path) Load Balancing***
+
+
+as for the first value in the square brackets, its something called "Administrative Distance(AD)"
+
+OSPF has a AD of 110. 
+
+
+
+ECMP with Static Routes:
+
+- we can manually add 2 different static routes to the routing table (eg if we turn of OSPF) and the router will autoamtically load balancing across the 2 routes. btoh routes will have a metric of 0 since static routes do not use a metric. The AD value of static routes will be 1
+
+
+
+Dynamic Routing Protocol Metrics:
+
+RIP - Hop Count - Each router in the path counts as one hop. The total metric is the total number of hops to the destination. *Links of all speeds are equal eg 10Mbps link is 1 hop and 10Gbps link is also 1 hop so does not factor speed at all* (very primitive and not ideal)
+
+EIGRP - Metric based on bandwidth & delay (by default) - Complex formula that can take into account many values. By default, the bandwidth of the slowest link in the route and the total delay of all links in the route are used. (most complex metric of IGPs)
+
+OSPF - Cost - the cost of each link is calculated based on the bandiwdth. the total metric is the total cost of each link in the route
+
+IS-IS - Cost - The total metric is the total cost of each link in the route. the cost of each link is NOT automatically calculated by default, all links have a cost of 10 by defualt. so this is basically the same as RIP just counting hops. 
+
+
+so in our orignal example, RIP metric cost would be the same at R1 to get to 192.168.4.0/24 LAN via R2 and R3 even tho R3-R4 is FastEth and R2-R4 is GigabitEth. this means both routes would be added to the table 
+
+in our orignal example OSPF metric cost would be lowest for the R2 route since its all Gigabit links. this means only that 1 route would be added. 
+
+
+
+Administrative Distance
+
+- in most cases, a company will only use a singel IGP usually OSPF or EIGRP
+
+- however, in some rare cases they may use 2. for example if 2 companies connect their networks to share info, two different routing protocols may be in use
+
+- metric is used to compare routes **learned VIA the same routing protocol**
+
+- different protocols use different metrics so they cnanot be compared
+
+- for example, OSPF route to a dest may have metric of 30 while EIGRP route to the same dest has a metric of 33280. which is better? which route should the routere add to the table? we cannot know because the metrics used by these protocols are very different
+
+- the administrative distance (AD) is used to determine which routing protocol is preferred
+
+- a lower AD is prefered and indicates teh routing protocol is considered more 'trustworthy' (more likely to select good routes). For example RIP has the most basic metric, just counting hops so it has a very high AD. 
+
+- the AD is what is used when there are routes from different protocols w/ different metrics
+
+
+Route Protocol/type | AD
+-------------------------
+directly connected  | 0
+Static				| 1
+External BGP(eBGP)  | 20
+EIGRP				| 90
+IGRP				| 100
+OSPF 				| 110
+IS-IS				| 115
+RIP 				| 120
+EIGRP(external)		| 170
+Internal BGP (iBGP) | 200
+Unusable route 		| 255
+
+**these are the ADs used on CISCO devices, other vendors may rank the protocols differently
+
+
+so again lower AD numbre is preferred. eg if 2 routes were discovered, 1 with OSPF and 1 with EIGRP the EIGRP route will be the one added to the routing table because EIGRP has a lower AD and OSPF. 
+
+**metric is used to compare routes learned from the same routing protocol. hwoever, before comparing metrics, AD is used to select the best route. 
+
+
+**u can change the AD of a routing protocol. so if we want one protocol to be prefered over others we can change teh AD of that protocol to make it lower. 
+
+
+
+'Floating' Static Routes:
+
+*can also change the AD of a static route:
+
+*ip route <dest> <mask> <next-hop> ?* - shows options. one of the options it shows is 'Distance metric' which is just a number 1-255. we use this to set the AD of a static route.
+
+eg *ip route <dest> <mask> <next-hop> 10* - will add that static route and set its AD to 10
+
+
+- By chaning the AD of a static route, u can make it less preferred than routes learned by a dynamic routing protocol to the same destination (make sure the AD is higher than the protocols AD). **This is called a 'floating static route'**
+
+- the route will be inactive (not in the routing table) unless the route learned by the dyanmic routing protocol is removed (for example, the remote router stops advertising it for some reason or an interface failure causes an adjacency with a neighbor to be lost)
+
+
+
+*****there could be many different routes that are the same IP with a different subnet mask. for example:
+
+S 10.20.0.0/22 [1/0]
+R 10.20.0.0/24 [120/3]
+D 10.20.0.0/26 [90/32434]
+O 10.20.0.0/28 [110/64]
+
+all of these routes could be in a routing table since they have different subnet masks
+
+say these routes are all in R1's routing table, if R1 receives a packet destined for 10.20.0.14 which route will it use to send that packet?
+
+**it will use the MOST SPECIFIC route that matches the IP. all of these networks have 10.0.0.14 in it so R1 will use the route with THE LONGEST PREFIX LENGTH, in this case its 
+/28 which is the OSPF route (denoted by O). 
+
+(D actually means EIGRP not sure why but it does)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

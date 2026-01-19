@@ -1,0 +1,233 @@
+Day 27 - OSPF part 2 
+
+
+OSPF Cost
+
+- cost is OSPF's metric
+
+- automatically calculated based on the bandwidth(speed) of the interface
+
+- calculated by dividing a **reference bandwidth** value by the interface's bandwidth
+
+- default reference bandwidth is 100mbps
+	- reference: 100 mbps | interface: 10 mbps = cost of 10
+	- reference: 100 mbps | interface: 100 mbps = cost of 1
+	- reference: 100 mbps | interface: 1000 mbps = cost of 1??
+	- reference: 100 mbps | interface: 10000 mbps = cost of 1??
+
+- after 10 mbps interface speed, the other interface speeds all have a cost of 1 why?
+
+*all valeus less than 1 will be coverted to 1. thus, fastEth, gigabit eth, 10Gig eth etc are equal and all have a cost of 1 by default
+
+**show ip ospf interface <int>** - this gives us a bunch of OSPF info for the specified interface including the cost
+
+*this default behavior (dif speeds with same cost) is NOT ideal at all and should be changed
+
+we can change it with this:
+
+- first enter OSPF config mode
+
+- then enter ****auto-cost reference-bandwidth <mbps>**** - where mbps is the speed we want to change th ecost of
+
+
+so this command changes the reference bandwidth used. lets see how it works
+
+lets say we put 100000 as the mbps value in the command
+
+- then the cost for FastEth (100mbps) would be 100000/100 = 1000
+
+- cost of gigEth would be 100000/1000 = 100
+
+
+*we should configure a reference bandwidth greater than the fastest links in your network (to allow for future upgrades)
+
+*we also have to ensure the reference bandwidth is the same on all routers in the network
+
+
+
+- OSPF cost to a dest is the total cost of all outgoing/exit interfaces
+
+- for example if we consider our example before where the ref. bandiwdth is 100000
+
+	- if to get to the dest we have to EXIT out of 3 gigEth interfaces on different routers, the cost would be 300 (100+100+100)
+
+- loopback interfaces have a cost of 1. so if we are trying to reach a loopback interface and just need to EXIT out of 1 gigEth interface our cost would be 101 (100 for the gig and 1 for the loopback exit)
+
+
+
+- another way to change the default OSPF cost of an interface is to change the bandwidth of the interface with the *bandwidth* command
+
+- again formula to calculate cost is **reference bandwidth / interface bandwidth**
+
+- although the bandiwdth matches the interface speed by default, changing the interface bandwidth does NOT actually change teh speed at which the interface operated
+
+- the bandwidth in this case is just a value used to calc OSPF cost, EIGRP cost, etc
+
+- because bandwidth value is used in other calculations, its NOT recommended to change this value to alter the OSPF cost
+
+- it is recommended that u change the reference bandiwdth and then use the *ip ospf cost* command to change the cost of individial interfaces if needed
+
+
+if we do want to change bandiwdth still, we enter int config
+
+and do *bandwidth <bandwidth in kilobits>* - be careful with the units we should always use the ? to see command info so we know our command is correct and has proper units
+
+
+
+OSPF Neighbors:
+
+- making sure routers sucessfully become OSPF neighbors is the main task in configuring and troubleshooting OSPF 
+
+- once router become neighbors they auotmatically do the work of sharing network info, calculating routes, etc
+
+- when OSPF is activated on an int the router starts sending OSPF hello messages out of the interface at regular intervals (determined by the hello timer default 10 sec). These are used to introduce the router to potential OSPF neighbors
+
+- Hello messages are multicast to 224.0.0.5 (multicast addr for all OSPF routers)
+
+- OSPF messages are encapsulated in an IP header with a value of 89 in the protocol field
+
+
+
+OSPF NEIGHBOR STATES:
+
+*before becoming neihgbors, OSPF interfaces must go thru various states
+
+lets consider a basic network consisting of 2 routers connected via GigEth (G0/0 on both routers)
+
+
+OSPF Nighbors - Down State
+
+- OSPF is activated on R1s G0/0 int
+
+- it sends an OSPF hello message to 224.0.0.5. some important fields in the hello message are the source's router ID and the neighbors router ID. however, since R1 doesnt know about its neighbor the neighbor router ID will jsut be 0.0.0.0
+
+
+Init State
+
+- when R2 receives teh HEllo messages from R1 it will add an entry for R1 to its OSPF neighbor table
+
+- in R2s nighbor table, the relationship with R1 is now in the *init* state (r1 still doesnt know about R2 yet)
+
+**init state** = hello packet received but own router ID is NOT in the hello packet that was received
+
+
+2-way state
+
+- R2 will send a Hello packet containiing the RID of both routers. 
+
+- R1 will insert R2 into its OSPF neighbor table in the 2-way state
+
+- R1 will send another Hello message, this time containing R2s RID. R2 will then update its table so both routers will be in the 2-way state
+
+*2-way state* = the router has received a hello packet with its own RID in it
+
+- if both routers reach the 2-way state it means all conditions have been met for them to become OSPF neighbors. They are now ready to share LSAs to build a common LSDB
+
+- in some network types, a DR (designated router) and BDR (backup) will be elected at this point (well talk ab this soon)
+
+
+
+Exstart State
+
+- the two routers wil now prepare to exchange info about hteir LSDB
+
+- before that they have to choose which will start the exchange - this is done in Exstart state
+
+- the router with the highest RID will become the *Master* router and initiate the exchange. The router with the lower RID will become the *slave*
+
+- to decide the master and slave, they exchange the DBD (Database Description) packets
+
+
+
+Exchange State 
+
+- in the exchange state, the routers exchange DBDs which contain a list of the LSAs in their LSDB
+
+- the DBDs do not include detailed info about the LSAs, just basic info
+
+- the router compare the info in the DBD they recieved to the info in this own LSDB to determine which LSAs they must receive from their neighbor
+
+
+
+Loading State
+
+- in this state, routers send Link State Request (LSR) messages to request that their neighbors send them any LSAs they dont have
+
+- LSAs are sent in Link State Update (LSU) messages
+
+- the routers send LSAck mnessages to acknowledge they recieved the LSAs
+
+
+
+Full State
+
+(final OSPF state)
+
+- in this state, routers ahve full OSPF adjacency and identical LSDBs
+
+- they continue to send and lsiten for Hello packets (every 10 sec by default) to maintain the neighbor adjacency 
+
+- each time a hello packet is receiveed, the Dead timer (40 seconds by default) is reset 
+
+- if the dead timer gets down to 0 and no Hello messages are received, the nighbor is removed
+
+- the routers will continue to share LSAs as the network changes to make sure each router has a complete and accurate map of the network (LSDB)
+
+
+
+3 main functions of OSPF
+
+* first 3 states involve becoming neihgbors
+
+* second 3 states involve exchanging LSAs
+
+* final state (full state) routers use metric to calc best route to each dest while in this state
+
+
+type | Name | purpose
+----------------------
+1 	 |Hello | neihgbor discovery and maintaince
+2 	 |Database Description(DBD)| Summary of LSDB. used to check if LSD is same on each router
+3 	 | Link-state Request(LSR) | Requests specific LSAs from the neighbor
+4 	 | Link-state Update(LSU)  | Sends specific LSAs to the nighbor
+5    | Link-state Acknowledgement(LSAck)| used to acknowledge that the router received a message
+
+
+
+*sh ip ospf neighbor* - shows all OSPF neighbors and info such as the IP addr, the dead time, the state, the interface, neihgbor RID, etc
+
+
+*sh ip ospf interface <int>* - shows hello and dead timers, how long until a hello message is due, shows how many neighbors there are and the RID of the neighbor
+
+
+
+More OSPF Config 
+
+- OSPF can be directly enabled on an interface without using the network command
+
+	1. enter int config 
+	2. ip ospf <process-id> area <area-num>
+
+
+- configure all interfaces to be passive interfaces:
+	1. enter OSPF config mode
+	2. **passive-interface default**
+	3. **no passive-interface <int> - still from OSPF config mode we can make certain ints not passive
+
+
+*when we run sh ip protocols it will show which interfaces have OSPF explicitly configure (meaning enabled from int config mode)
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

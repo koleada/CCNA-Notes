@@ -1,0 +1,220 @@
+Day 22 - Rapid Spanning Tree Protocol
+
+Spanning Tree Versions:
+
+
+industry standard versions (IEEE):
+
+- STP (802.1D) - the original/classic STP: all VLANs share 1 STP instance so we cannot load balance
+
+- Rapid STP (802.1w) - much fast at converging/adapting to netowkr changes than 802.1D(normal STP can take up to 50 seconds to respond to changes in the network). All VLANs still share 1 STP insantance so we cannot load balance
+
+- Multiple Spanning Tree Protocol (802.1s) - uses modified RSTP mechanics, can group multiple VLANs into different instances (ie VLANs 1-5 in instance 1, VLANs 6-10 in instance 2) to perform load balancing. (only IEEE STP that allows for load balancing)
+
+
+Cisco Versions:
+
+- PVST+ (Per-VLAN Spanning Tree Plus) - cisco's proprietary upgrade to 802.1D. each VLAN has their own STP instance. allows us to load balance by blocking different ports in each VLAN. 
+
+- Rapid Per-VLAN Spanning Tree Plus (Rapid PVST+) - ciscos upgrade to 802.1w featuring the upgraded speed of rapid STP and each VLAN has its own STP instance so we can load balance
+
+
+
+MSTP is superior to ciscos Rapid PVST+. if we have many vlans eg 200 configuring primary and secondary vlans is very time consuming which wed have to do with rapid pvst+. MSTP allows us to assign vlans 1-100 to one instance of STP and 101-200 to a second instance so we only have to configure primary and secondary root bridges twice (1 per instance). making it much easier to configure and manage
+
+cisco has not made a propieratary upgrade to MSTP their switches jsut run insudstry standard 802.1s. for big networks MSTP is best, but for small-medium netowrks ciscos PVST+ is likely what well use and this is what well focus on here
+
+
+
+Ciscos Summary of RSTP - RSTP is not a timer based spanning tree algo like 802.1D. there RSTP offers an improvement over the 30 seconds or more that 802.1D takes to move a link to forwarding. the heart of the protocol is a new bridge-bridge handshake mechanism which allows ports to move directly to forwarding. 
+
+802.1D uses long timers to know when its safe to move to the next state. when STP was first created this extra time was ok but in modern day it is not practical or efficient.
+
+
+
+Similarities betweeen STP and RSTP: 
+- RSTP and STP serve the same purpose, blocking ports to prevent L2 loops.
+- RSTP elects a root bridge using same rules as STP. 
+- RSTP elects root ports with the same rules as STP. 
+- RSTP elects designated ports with same rules as stp.
+
+
+Speed	|	RSTP Cost
+---------------------
+10 Mbps	| 2,000,000
+100 Mbps| 200,000
+1 Gbps  | 20,000
+10 Gbps | 2000
+100 Gbps| 200
+1 Tbps  | 20
+
+
+
+RSTP States:
+
+RSTP reduces number of port states by combining 2 of the STP states into 1 and not using 1 other state. The nromal STP states are blocking, listneing, learning, forwarding and disabled. 
+
+RSTP combines blocking, and disabled states into a single state called **Discarding** and does not use the listening state. 
+
+- if a port is admiistratively disabled it will be in a discarded state in RSTP (previously wouldve been disabled)
+
+- if a port is enabled but blocking traffic to prevent L2 loops this port is also in discarded
+
+
+RSTP Port Roles:
+
+Normal STP Port Roles: Root, Designated, Non-Designated
+
+root port role remains unchanged in RSTP (port with lwoest root cost becomes root port) and root bridge is the only switch without a root port
+
+designated port role remains uncahnged in RSTP. the prot on a collision domain (segment) that sends the best BPDU is that segments designated port (1 per collision domain/segment)
+
+non-designated port role is divided into 2 separate port roles in RSTP - **alternate port role** and **backup port role**
+
+
+
+Alternate Port Role:
+
+RSTP alternate port role is a discarding port that recieves a superior BPDU from another switch.
+
+this is the same as what we learned ab blocking prots in classic STP.
+
+functions as a backup to the root port. if the root port fails the switch can immediately move its best alternate port to forwarding state. 
+
+this immediate move to forwarding state functions like classic STP optional feautre called UplinkFast. because it is built into RSTP we do NOT have to active UplinkFast when using RSTP/Rapid PVST+
+
+
+
+Backbone Fast Functionality 
+
+also was an STP optional feature that was built into RSTP (similar to UplinkFAst)
+
+say we have 3 switches set up in a triangle formation with each one connected to the other 2. if a switch2's root port is cut off that will make it not recieve superior BPDUs (from the root bridge which is SW1) and thus will make that switch think it is the root bridge and begin sneding its own BPDUs. so the remaining switch(SW3) (not the one w/ cut off root port or the root bridge) will be recieving BPDUs from SW1 and SW2. the SW2 BPDUs are inferior. 
+
+without the backbone fast functionality SW3 would just ingore the SW2 BPDUs until its non-designated port (in classic STP) changes to frowarding and begins to forward BPDUs to SW2 so it knows it is not the root bridge. 
+
+backbone fast allows SW3 to expire the max age timer on that interface and repaidly forward the superior BPDUs to SW2. 
+
+this is built into RSTP so it doesnt have to be configured
+
+
+*uplink fast and backboneFast are optional features in normal STP and must be configured to uperate on the switch
+
+*for RSTP they are built in and operate by default
+
+
+
+RSTP: Backup Port Role
+
+RSTP Backup port role is a discarding port that recieves a superior BPDU from another interrface on the same switch. 
+
+this only happens when 2 interfaces are connected to the same collision domain (via a hub)
+
+hubs arent used in modern networks so we prob will not encounter an RSTP backup port
+
+function as a backup port for a designated port. if a designated port fails its backup port immediately begins to forwarding.
+
+the interface with the lowest port ID will be the designated port and the other will be the backup 
+
+
+
+*spanning-tree mode ?* - shows all modes of STP that can be ran - mst, pvst, rapid-pvst
+
+**spanning-tree mode rapid-pvst** - use RPVST mode
+
+do sh spann - will show "spanning tree enabled protocol rstp"
+
+*when we run the above command it will also show the status of ports that are up/up. note that we will see "BLK" in the "STS" column even tho the state is actually called discarding in RSTP
+
+*alternate ports will also show up as "BLK" in the sts column even tho it is discarding
+
+
+Rapid STP IS compatible with classic STP. the interface(s) on the Rapid STP enabled siwtch connected to the classic STP enabled switc hwill operate in classic STP mode (timers, blocking, listening, leaning, forwarding, etc)
+
+so if we have an old switch that cant run RSTP we can sitll use it in a network where all other switches are running RSTP. 
+
+
+
+RSTP BPDU
+
+most of the BPDU is the same but some important difference
+
+RSTP will have **protocol version identifier of 2** where normal STP has **protocol version identifier of 0**  (*REMEMBER THESE FOR EXAM*) 
+
+Normal STP protocol version ID = 0
+Rapid STP protocol version ID = 2
+
+BPDU type is also 0x02 (2 in decimal) for RSTP
+
+Classic STP uses only 2 bits of the BPDU flags, the first and the eighth bits however RSTP BPDUs use ALL 8 bits. these are used to make RSTP converge faster than STP.
+
+***in classic STP only the root bridge originated (creates) BPDUs and other switches just forward the BPDUs they recieve. In RSTP, ALL SWITCHES ORIGINATE AND SEND THEIR OWN BPDUs from their designated ports.***
+
+
+More differences between RSTP and STP:
+
+- all switches runnning RSTP send their own BPDUs every hello time (2 sec)
+- switches 'age' the BPDU info much more quickly. in classic STP a switch waits 10 hello intervals (20 sec). in Rapid STP a switch considers a neighbor lost if it misses 3 BPDUs (6 seconds). it will then 'flush'(delete) all MAC addrs learned on that interface. 
+	- it does this because since the neighbor is down it knows it cannot reach anything thru that switch
+
+
+RSTP Link Types:
+
+RSTP has 3 link types:
+
+*Edge* - a port that is connected to an end host. moves directly to forwarding without negotiation. this is literally just portfast it is just built in to RSTP. 
+
+*Point-to-point* - a direct connection between 2 switches
+
+*shared* - a connection to a hub, must operate in half-duplex
+
+
+
+Edge Type:
+
+- connected to end hosts
+
+- because there is no risk of creating a loop they can move straight to the forwarding state without negotiation process
+
+- funciton like a classic STP port wiht PortFast enabled. 
+
+*can be put on an interface the exact same as would be done in classic STP. that is from int config enter *spann portfast*
+
+- PortFast = RSTP Edge port -> theyre the same exact thing
+
+
+
+Point-to-point Link Type:
+
+- p2p ports connect directly to another switch
+
+- they function in full-duplex 
+
+- should not need to configure interfaces as p2p (the switch should auto detect the p2p connection)
+
+- if we do want to do it manually enter *spann link-type point-to-point* from int config
+
+
+
+Shared Link Type:
+
+- shared ports connect to a hub
+
+- function in half duplex
+
+- dont need to configure this (switch should detect it)
+
+to manually configure enter *spann link-type shared* fomr if config
+
+hubs are outdated and not in modern networks so we prob wont see this but should know it
+
+
+
+**if we have a hub connected between 2 switches the cost from get to sw1 to sw2 remains the same!
+
+
+
+
+
+
+

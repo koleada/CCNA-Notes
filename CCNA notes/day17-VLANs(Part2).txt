@@ -1,0 +1,202 @@
+Day 17 - VLANs part 2 
+
+
+We can create more complex vlans that span accross multiple different switches, for example if there are enginerring rooms on multiple different floors of an office. we can connect the two switches together and configure each interface on the switch to switch connection to be part of the vlan. we would then connect the engineering devices to each switch and configure them with the vlans as we normally would. 
+
+
+its common that even switch to switch connections will still need to have VLANs configured for those interfaces
+
+for example if only one switch is connected to a router, but the both switches have some devices that belong to the same vlan. the devices attached to the switch that is not connected to the router will need to be able to reach the router via the other switch so the switch to switch connection would have to be part of the vlan
+
+
+
+
+Trunk Ports
+
+in a small network with few VLANs its possible to use a separate interface for each VLAN when connection switches to switches and switches to routers
+
+however, when the number of VLANs increases this is not viable. it will result in wasted interfaces and often routers wont have enough interfaces for each VLAN. 
+
+we can use ***trunk ports*** to carry traffic from multiple VLANs over a single interface
+
+
+so what these are doing is essentially removing the need to have multiple different cables extending from swtich to switch or oruter to router. we can use 1 cable that can be used to carry the traffic of all the VLANs
+
+
+- the switch must know what VLAN the traffic originated from to determine if it can forward it to a different machine in the same vlan or send it to the router
+
+to know this switches "tag" all frames that are sent over a trunk link, this allows the recieving switch to know which VLAN the frame belongs to 
+
+
+trunk port = 'tagged' port
+access port = 'untagged' port
+
+
+
+VLAN Tagging 
+
+- 2 main trunking protocols - ISL(INter-switch link) and IEEE 802.1Q (aka dot1q)
+
+- ISL is old cisco proprietraty protocol. never used
+
+- IEEE 802.1Q is an industry standard created by IEEE
+
+
+The way dot1q works is it inserts another field into the ethernet header. 
+
+eth header fields in order: preamble, SFD, dest, src, type/length
+
+the 802.1Q tag gets inserted between the source and the type/length fields
+
+
+
+802.1Q tag - 4 bytes (32 bits) in length
+
+consists of 2 main fields:
+
+1. Tag Protocol Identifier (TPID) - 16 bits (2 bytes) always set to 0x8100 (indicates the frame is 802.1Q tagged)
+2. Tag Control Information (TCI)
+
+TCI conists of 3 sub fields - PCP, DEI, VID
+
+PCP (priority code point) - 3 bits in length. used for Class of Service (CoS) which prioritizes important traffic in congested networks
+
+DEI (Drop eligible indicator) - 1 bit in length. used to indicate frames that can be dropped in network is congested
+
+VID (VLAN ID) - 12 bits in length. this field is the most important as it actually identifies the VLAN the frame belongs to. 12 bits in length = 4096 total VLANs(2^12) range 0-4095, the first and last VLANs (0 and 4095) are reserved and cannot be used so useable range is 1-4094
+
+
+
+VLAN Ranges 
+
+the range of vlans (1-4094) is divided into 2 sections
+
+normal vlans 1-1005 
+extended vlans 1006-4094
+
+some older devices cannot use the extended vlan range but all modern devices can
+
+
+
+Native VLAN
+
+dot1q includes this feature (ISL does not)
+
+native VLAN is vlan 1 by default on all trunk ports but this can be manually configured on EAACH trunk port (must be configured separately for each port)
+
+the switch does not add the 802.1q tag to frames in the native VLAN
+
+when a switch recieves an untagged frame on a trunk port it assumes the frame belongs to the native VLAN. **ITS VERY IMPORTANT THAT THE NATIVE VLAN MATCHES**
+
+example: consider 2 switches each with VLANs that are connected to eachother via trunk ports. the trunk port on switch 1 has native vlan set to vlan 10 and the trunk on the other switch has native vlan set to 30. traffic gets sent from vlan 10 (destined to a machine on different subnet but also VLAN 10) to switch 1 which sees it as the native vlan and does NOT tag it. switch 1 sends it to the next switch which sees its not tagged and assumes it must belong to vlan 30 (native for other switch) but the destination is in VLAN 10 not VLAN 30 so the switch will NOT forward the frame to its destination 
+
+
+
+Config of Trunk Ports
+
+enter interface config - *int <interface>* (cursor change to (config-if) )
+
+from config-if run **switchport mode trunk** 
+(this could result in an error being thrown about the trunk encapsulation set to auto cannot be set to trunk mode. this only happens on switches that support dot1q and ISL (most devices are dropping or have dropped support for ISL)) 
+
+to fix the error we have to set the encapsulation to 802.1q or ISL which can be done w/ 
+
+**switchport trunk encapsulation dot1q**
+
+once this is done we enter **switchport mode trunk**  
+
+
+
+**sh int trunk** - shows trunk interface info. if the field 'mode' is set to 'on' that means it was manually configured 
+
+info in show int trunk output:
+
+- VLANS allowed on trunk - by default all vlans are allowed on the trunk (we may want to change this)
+
+- VLANs allowed and active in management domain 
+
+- VLANs in spanning tree forwarding state and not pruned (talk ab this later)
+
+
+**switchport trunk allowed vlan ?** shows options for the command. this can be used to manage which VLANs are allowed on a trunk 
+
+
+**switchport trunk allowed vlan 10,30** - this will make only vlans 10 and 30 allowed on the trunk ports. 
+
+**switchport trunk allowed vlan add 20** - this will ADD another vlan to the list of existing allowed VLANs. **if we use this command for a vlan that doesnt currently exist on the switch it will not show up as an allowed vlan when we run "sh int trunk"**
+
+**switchport trunk allowed vlan remove 20** - removes vlan 20 from allowed list
+
+**switchport trunk allowed vlan all** - all vlans allowed on trunk (same as default)
+
+**switchport trunk allowed vlan except 1-5,10** - allows all vlans besides 1-5 and 10 
+
+**none** - removes all vlans from allowed list - makes no traffic able to pass thru trunk
+
+
+only traffic coming from the necessary vlans should be able to use the trunk connection, so be sure to set the allow list good. this is a security thing and a performance thing
+
+
+**any trunk connection between switches only needs to carry traffic for vlans that have to travel over it directly. so for example if there are 2 switches connected, and only one is connected to the router, any vlans that need to pass over the trunk to reach the router must be allowed by the trunk. but if we have a vlan connected to the switch that has a direct connection to the router, it will not need to be on the trunk because the router will recieve frames destined for other vlans and then forward them over the trunk
+
+
+*******we must create another trunk on the switch interface that is directly connected to the router. this trunk must allow ALL VLANs that have to reach the router (likely all vlans)
+
+Native vlan - its best to set this to an unused vlan for security purposes. again this is about controlling allowed traffic 
+
+changing native vlan:
+
+**switchport trunk native vlan 1001** - changes native vlan to 1001
+
+
+
+now that were using trunk ports on the switches we must change our router config because we no longer are using 1 router interface per vlan 
+
+**Router on a Stick (ROAS)** - a method for inter vlan routing (called this bc only 1 physiucal interface is used despite having many vlans)
+
+we can divide the 1 router interface into smaller subinterfaces 
+
+
+router config:
+
+int <int> - enter int config mode
+
+no shutdown - ensure interface is u[p ]
+
+**interface g0/0.10** - this is how we enter **sub interface config mode** the .10 is the sub interface we want to use, its highly recommended to use whatever number were using for the vlan just to keep them straight and easy to understand. so .10 would be used as the subinterface for vlan 10 
+
+**encapsulation dot1q <vlan-number>** - tells the router to treat any frames originiting from the specified vlan number as tho they belong to this sub interface. so again in this sort of example the vlan-number would be 10. so any frames recieved that are tagged w vlan 10 will be recieved by g0/0.10 and the router will tag all frames leaving the sub interface with 10 
+
+**ip addr <ip> <netmask>** - same thing as normal router int config, just assign the sub int an IP (again the convention is often the last useable IP of whatever subnet the subinterface is on)
+
+when we run **sh ip int br** it will show us all of the sub interfaces and the main phytsical interface itself (eg g0/0) will show up as no having an ip but the sub interfaces should all have ips and be up
+
+the routing table will also show the sub interfaces too but everything will look basically the same 
+
+whenever a router sends traffic out of a sub interface it will tag the frame with whatever vlan its configured for. eg if we see this route: **192.168.1.64/26 directly connected, gigabitethernet0/0.20** and it sees a packet destined for an ip in that network it will send it out of the g0/0 interface and tag it with 20
+
+
+******BE SURE TO CONFIGURE THE INTERFACE ON THE SWITCH THAT CONNECTS TO THE ROUTER as well. THIS INTERFACE MUST BE A TRUNK AND MUST ALLOW TRAFFIC FROM ALL VLANS THAT HAVE TO REACH THE ROUTER (most likely all of them)
+
+
+Router on a stick (ROAS) review: 
+
+- roas is used to route between multiple VLANs using a single interface on a router and switch
+
+- the switch interface is configured as a regular trunk 
+
+- the router interface is configured using subinterfaces (you configure the VLAN tag and IP addr on each subint)
+
+- the router will behave as if frames arriving with a certain VLAN tag have arrived on the subinterface configured with that VLAN tag
+
+- the router will tag frames sent out of each subinterface with the VLAN tag configured on the subinterface
+
+
+
+*normal vlan range: 1-1005
+
+*extended vlan range: 1006-4094
+
+
+
+

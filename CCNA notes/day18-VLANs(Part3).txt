@@ -1,0 +1,122 @@
+Day 18 - VLANs part 3
+
+
+Native VLAN on a router (ROAS) - native vlan should be any unused vlan as native vlan can casue security issues. 
+
+if we actually use the native vlan feature it does provide increased efficiency because frames in native vlan arent tagged, making frames smaller and allowing hte device to send more frames per second
+
+
+configuring native vlan on router:
+
+2 ways to do this:
+
+1. **encapsulation dot1q <vlan-id> native** - use this in subinterface config mode
+2. dont use a subinterface at all, just configure the ip addr for the native VLAN on  the routers physical interface (encapsulation dot1q command is NOT necessary)
+
+so for the second method, if we have 3 vlans, 10,20,30 and we want 10 to be our native vlan, we would create 2 subinterfaces for vlans 20 and 30 and we would actually configure the IP of normal g0/0 interface 
+
+
+
+Layer 3 (Multilayer) Switches
+
+- a multilayer switch is capable of both switching and routing
+
+- it is layer 3 aware (normla switches only care ab layer 2 stuff)
+
+- you can assign IP addrs to its interfaces like a router 
+
+- can create virtual interfaces for each VLAN and assign IPs to those interfaces
+
+- can configure routes on it just like a router
+
+- can be used for inter-VLAN routing
+
+*so far weve seen 2 mothods of inter-vlan routing, weve seen using a separate physical interface for each vlan which works but we can quickly run out of interfaces w/ lots of vlans and weve seen ROAS where we use a single trunk connection between router and switch that allows traffic for all vlans, this is good to save interfaces (espiecally on routers) but all of the traffic going across that 1 trunk can quickly cause netowrk congestion. so in large networks a multilayer switch is the perferred method for inter-vlan routing
+
+
+
+Inter-VLAN routing via SVI
+
+SVI = Switch Virtual Interfaces - these are virtual interfaces that can get assigned IP addrs in a multilayer switch
+
+- we configure each PC to use the SVI (NOT the router) as their gateway addrs
+
+- to send traffic to different subnets/VLANs the PCs will send traffic to the switch and the switch will route it 
+
+
+so if we have 3 VLANs and we want to use a multilayer switch to route their traffic, we would essentially do the same thing as if we were creating subinterfaces on the router. we would make 3 SVIs on the switch and assign them IPs of the last useable addr of the corresponding subnet
+
+the multilayer switch then performs essentially just as a router would, with its own routing table, determining dest MACs if needed etc
+
+
+
+the multilayer switch still msut be connected to the router if machines in the LAN want to reach machines outside of the LAN (eg using the internet)
+
+on multilayer switches we can configure the interfaces to act as router interfaces and thus get assigned IPs. so for a p2p connection between the swithc and router we can set up a small network (like /30) for this connection 
+
+we would then configure a default route on the multilayer switch so that all traffic destined to be sent outside of the LAN will be sent to the router
+
+
+
+default route config/router switch config :
+
+router stuff first: 
+
+- delete any ROAS configs eg *no interface g0/0.10* (do this for all existing sub ints if any)
+
+- *default interface g0/0* - restore int g0/0 back to its default settings
+
+
+switch stuff:
+
+-*default interface g0/1* - restore the interface thats connected to the router to defaults
+
+-*****ip routing***** - very important command - this is how we enable layer 3 routing on the switch
+
+-*interface <int connected to router>* - config mode for interface connected to the router
+
+-*no switchport* - configure the interface as a 'routed port' (L3 port not L2/switchport) allows us to assign an IP to the interface
+
+-*ip addr <ip> <netmask>* - config ip for the interface just as we would on a router
+
+-**ip route 0.0.0.0 0.0.0.0 <router int ip>** - set the default route to point to the routers interface thats connected to the switch interface were configuring rn
+
+
+bonus: *show interfaces status* - this shows the status of all itnerfaces. any interfaces we configure to be L3 will how up as "routed" in the VLAN column 
+
+
+
+SVI config on switch 
+
+*interface vlan10* - creates an interface for vlan10 and puts us in interface config mode for it
+
+*ip addr <ip> <netmask>* - configure IP for the SVI 
+
+*no shut* - turn on the SVI, they are shutdown by default so this must be done
+
+
+**if we try to create an SVI for a VLAN that does not exist on the switch, when we run "sh ip int br" that new SVI will appear as down,down 
+
+
+for an SVI to be up the following conditions must be met:
+
+1. the vlan must exist on the switch. (when we create an access port for a vlan, the vlan will be created automatically, but whne we create a SVI for a vlan that vlan will not be created)
+
+2. switch must have at least 1 access port in the VLAN in up,up state AND/OR 1 trunk port that allows the VLAN that is in up,up state
+
+3. the vlan must not be shutdown (oen can use the *shutdown* command to disable a vlan while in vlan config mode (does not work in packet tracer need real switch to test it))
+
+4. SVI must not be shutdown (use no shutdown on the SVI after creation)
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,151 @@
+Day 4 - Intro to the CLI
+
+Well go over CISCO IOS cli here
+
+CLI - Command Line Interface
+
+we use cli to configure cisco devices (firewalls, routers etc etc)
+
+GUI - graphical user interface 
+
+GUI can also be used to configure some cisco devices, but cli is of course bettter
+
+
+
+how to connect to cisco device to access cli? 
+
+cisco devices have a console port so we can just plug our laptop into the device. there are often 2 ports, a RJ45 port and a mini usb port. 
+
+we then have to use a terminal emulator to access the cli, an example of such an emulator is **Putty**
+
+be sure to type serial for connection type 
+
+cisco default putty configs: speed(baud)-9600Bps, 8 data bits, 1 stop bit, no parity, no flow control
+
+
+
+Inital Log On privs
+
+once we connect to the cli well be in *User EXEC mode* aka user mode, by default. this mode is very limited so we dont use it much other than when we first log in to the cli.(indicated by > sign on the terminal line, eg Router>)
+
+we type *enable* in the cli, when in user mode which will change it to *privleged exec mode*. (indicated by a # on the terminal line, eg Router#)
+
+privleged mode gives use ability to view device configs, restart the devicce etc. BUT we cannot change the current config. we can change time on the device, save the current config file etc. 
+
+privleged EXEC mode gives us a lot more commands than user mode
+
+**they say u use a **ROLLOVER cable*** to connect to the RJ45 port 
+
+Really Cool Terminal Time Savers:
+
+we can use "?" in terminal to display all commands for our current priv level
+
+cisco terminal will auto complete by hitting tab. even cooler we can just just type in the first few letters, hit enter and it should find the command we want to use and do that action automatically. however, if we type too few letters and there is another command for our current priv levels that begins with those same letters it will say "ambigous command" and it will not work. we can also type "e?" in the terminal which will display all commands that begin with 'e'. this works for any letter or multiple letters. can be very helpful to save time. 
+
+we can also do something put a command followed by a space followed by ?. for example: "enable ?" this will tell us everything that can come after the enable command such as options. if there are no options it will show "<cr>"
+
+we can enter config commands in priv EXEC if we preface the command with "do" eg "do show running-config"
+
+Global Configuration Mode:
+
+if we want to change configurations, we must go into Global configuration mode 
+
+to go into this mode we enter "configure terminal" (or "conf t"). when we do this our terminal line will look like this: Router(config)#
+
+
+
+Password Protecting Config mode:
+to prevent others from being able to make config changes or even view current configs, we must password protect certain priv modes. Specificallly, we must protect *priv EXEC mode* because this mode is what gives us the ability to enter config mode, and save/view the current config
+
+to do this we enter "enable password" followed by our password
+
+so anytime we hit enable when in user mode we will be prompted to enter password
+
+to leave any priv mode we jsut type exit
+
+
+
+running-config and startup-config
+
+these are 2 different congiuration files kept on the device
+
+running config = the current active config file on hte device, commands we enter via the cli will alter the running-config
+
+startup-config = the config file loaded when the device is restarted
+
+to view these we type "show running-config" which will print hte file to terminal 
+
+we can also do "show startup-config"
+
+
+
+Saving our Configs
+
+- the running-configuration by default is not hte startup config, its jsut whats currently running on the device. so if we dont save the running-config (to make it the startup-config) it will be lost
+
+*write, write memory, copy running-config startup-config* - all 3 of these will save our current running-configuration. 
+
+
+
+Increasing Security
+
+- when we do "enable password", the password gets stored directly in the config file, in plain text. 
+
+to fix this we must turn on password encryption
+
+we first enter global config mode with "conf t" 
+
+we then enter "service password-encryption" - which will encrypt our password in the config files
+
+the encryption is not that good and can be cracked fairly easily
+
+even better is to use "enable secret" INSTEAD OF "enable password" 
+
+this will use MD5 encryption which is better than the normal password encryption
+
+if both password and secret are enabled, only the secret will be used, password will not be. 
+
+enable secret has encryption by default. and better encryption too so it should always be used
+
+service password-encryption - current passwords will be encrypted, as will future passwords. this will not affect the enable secret
+
+to disable password encryption we do "no service password-encryption" - doing this will leave current passwords encrypted(it will not decrypt them), future passwords will be in clear text, enable secret wont be affected
+
+
+
+review: 
+
+router> = user EXEC mode
+Router# = priv EXEC
+Router(config)# = global config mode
+
+
+command review:
+
+enable - used to enter priv EXEC
+configure terminal - used to enter global config mode
+enable password PASSWORD - sets a password that must be entered to go in priv EXEC
+service password-encryption - encrypts enable password and other passwords on device
+enable secret PASSWORD - makes a more secure, always encrypted enable password
+do PRIV-EXEC-COMMAND - executed a priv EXEC command from global config mode
+no COMMAND - used to remove a previously configured command 
+show running-config - shows current active config file
+show startup-config - shows the saved config file thats loaded when the system starts
+write, write memeory, copy running-config startup-config - save running-config
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

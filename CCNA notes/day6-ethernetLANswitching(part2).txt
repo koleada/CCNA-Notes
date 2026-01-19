@@ -1,0 +1,121 @@
+Day 6 - Ethernet LAN Switching Part 2
+
+
+
+a bit more info on part 1 topics:
+
+again well talk about sending traffic within a LAN
+
+- in the Ethernet Frame, the preamble+SFD is not usually considered to be part of the Ethernet header although it is sent with the ethernet header. they are always considered to be part of an Ethernet Frame
+
+therefore, the Ethernet Header contains only Destination MAC, Source MAC, and type. this means the size of the Ethernet header+trailer is 18 bytes(6+6+2+4) if you dont include preamble+SFD
+
+- there is also a min size for an ethernet frame. The min size of Ethernet Frame (Header+Packet(payload)+Trailer) is 64 bytes
+
+64 bytes - 8 bytes = 46 bytes, so the packet (paylaod) must be 46 bytes
+
+if the paylaod is less than 46 bytes, padding bytes are automatically added. these padding bytes are all 0s. eg 34 byte packet + 12 padding bytes = 46 bytes
+
+
+
+More on Data Transmission in LAN:
+
+in day 1 we just saw the layer 2 information exchange, eg our frames had just MAC addresses 
+
+in reality, encapsulated within the Ethernet frame is an IP packet that includes a source and destination IP address
+
+so each Frame contains source MAC/IP and dest MAC/IP
+
+if we are trying to send data from one PC to another within a LAN there are instances where the PC may not know the destination MAC address. we must learn the MAC address before sending the packet... to do this we use ARP. we know the dest IP always because either the user or the application will know what IP it wants to transmit to.
+
+
+
+ARP (Address Resolution Protocol)
+
+used to discover MAC address of a known IP address.
+
+ARP process consists of 2 messages: ARP Request(sent by source) and ARP Reply(sent by dest)
+
+ARP Request - this request is sent as a **broadcast** this mean the frame gets sent to all machines on the network
+
+ARP Reply - this reply is unicast, its only sent to a single machine (the one that sent the ARP request)
+
+the ARP request gets broadcasted to all hosts, every host will ignore it besdies the one that has the IP address that is in the Dest IP field of the ARP request
+
+when the correct machine recieves the request they can send the reply directly to the machine that sent that original ARP request. this makes the ARP reply a *known unicast frame*
+
+
+**to send a broadcast message, the destination MAC address will be set to FFFF.FFFF.FFFF - this is the indicator the message should be broadcasted to all hosts
+
+
+
+ARP Table
+
+the arp table contains IP and MAC address associations so basically stores known machines IP and MAC
+
+we can view the ARP table on any OS by doing *arp -a*
+
+internet address = IP, Physical address = MAC
+
+there is also a type column in the table. the static type means its a default entry. the dynamic type means that entry was learned via ARP
+
+
+
+sending a ping operates in exactly the same way as the other requests weve seen. the source and dest IPs are filled out, the source MAC is too, but the dest MAC is unknown. we broadcast the arp request to all machines, the machine w/ specified dest address responds with its MAC. The src machines recieves the MAC, adds it to ARP table and thus adds the now known dest MAC to the original ping request
+
+
+
+PING
+
+ping is a network utility that is used to test reachability (eg if 2 machines can communicate)
+
+it measures the round trip time of the communication 
+
+(similar to ARP) it uses 2 messages: ICMP Echo Request and ICMP Echo Reply
+
+command: ping <IP>
+
+when we ping a machine typically 5 ICMP echos are sent (each 100 bytes by default) 
+
+however, if we dont already have the specified IP's MAC address the first ICMP request will FAIL. This is because we must perform ARP to get the destination MAC in order for the ICMP requests to go through. once we know the dest MAC all ICMP requests should go through
+
+
+
+MAC Address Table:
+
+this can be dispalyed by entering *show mac address-table* ON CISCO DEVICES
+
+columns: vlan, mac addr, type, ports
+
+vlan - (virtual LAN) - default is 1 in this table
+
+mac addr - self explanitory
+
+type - static or dyanmic (dynamic if ARP was used to learn thme)
+
+ports - this just means interfaces, so its the same MAC-Interface association table
+
+after 5 min entries will expire
+
+
+we can also remvoe entries ourself
+
+- **clear mac address-table dynamic** - which clears all dynamic entries
+
+-  **clear mac address-table dynamic address <mac-addr>** this will clear the dynamic entry that has the specified MAC 
+
+- **clear mac address-table dynamic interface <interface>** - clears dynamic entries in mac addr table that have the specified interface 
+
+
+
+
+
+
+
+
+
+
+
+
+
+

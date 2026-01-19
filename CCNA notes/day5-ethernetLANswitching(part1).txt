@@ -1,0 +1,195 @@
+Day 5 - Ethernet and LAN Switching
+
+review of OSI layer 2 - data link layer:
+- this layer provides node-to-node connectivity and data transferr(eg PC to switch, switch to router etc), defines how data is formatted for transmission over physical medium, detects and possibly correct physical layer errors, uses layer 2 addressing. switches operate @ this level
+
+
+
+LANs
+
+LAN = a network contained within a relatively small area such as home network, office floor etc
+
+routers are used to connect LANs together
+
+switches cannot separate LANs, instead they could be used to expand LANs
+
+consider a single central router that has 2 different switches connected to 2 different router interfaces. Each switch has some end devices connected to it. this would still be considered 2 separate LANs despite them sharing the same router. however, if there was a router that has 1 switch connected to it, than that switch has a second switch connected to it that would still just be 1 LAN.
+
+
+
+Ethernet Frame
+once data makes it through the layers until it raches layer 2, layer 2 adds a header and trailer to it, surrounding the existing L3 and L4 headers. This is called a Frame
+
+we will be discussing **Ethernet Frames** since these are the layer 2 protocol used by almost every LAN today
+
+ethernet frames are just a certian type of L2 frame. 
+
+
+Ethernet frame header:
+There are 5 fields in the header 
+
+1&2. preamble & SFD(short frame delimiter) - these are used for synchronization and to allow device to be ready to recieve the rest of the data in the frame
+
+3. destination - dest. L2 address(mac) aka where the packet should be sent
+
+4. source - source MAC Address (layer 2 address), where the packet originated
+
+5. type - indicates the L3 protocol used in the encapsulated packet which is almost always IPv4 or IPv6. could alternatively be a length field storing the length of the data in the packet
+
+
+Ethernet frame trailer:
+only 1 field
+
+FCS (Frame Check Sequence) - used by the recieving device to check for any possible errors that happened during transmission
+
+
+
+Preamble & SFD
+
+Preamble - 7 bytes (56 bits) in length. made up of alternating 1s and 0s eg 10101010*7. this allows devices to synchronize their reciever clocks
+
+SFD(start frame delimeter) - length of 1 byte (8 bits). pattern is 10101011, similar to the preamble but ends with 11. this indicates the end of the preamble and the start of the rest of the frame
+
+
+Destination & Source
+
+source and dest are both 6 bytes (just hold MAC address)
+
+indicate devices sending and recieving the frame
+
+these both have MAC addresses to indicate the devices 
+
+MAC = Media Access Control 
+
+MAC address is 6 bytes (48 bits) of the physical device. each device is assigned a MAC when it is made
+
+
+Type/length field
+
+2 bytes (16 bits) 
+
+can be used to indicate length or type 
+
+if this field has a value of 1500 or LESS that indicates the LENGTH of the packet in bytes
+
+value of 1536 or GREATER in this field indicates the TYPE of the encapsulated packet (usually IPv4 of IPv6). the length is then determined using other methods
+
+a value of **0x0800** (in hex, 2048 in decimal) indicates IPv4 as the type 
+
+a value o **0x86DD** (34525 in decimal) indicated IPv6
+
+a value of **0x0806** indicates ARP
+
+
+
+FCS (frame check sequence) 
+
+this is the only field in the ethernet frame trailer
+
+4 bytes (32 bits) in length
+
+detects corrupted data by running **CRC algo** over the recieved data
+
+CRC = cyclic redundancy check
+
+
+
+length(header + trailer) = 26 bytes in total
+
+
+
+MAC Address
+
+**MAC = Media Access Control**
+
+6 byte (48 bit) physical address assigned to all devices when their made
+
+aka 'burned-in address(BIA)'
+
+MAC addresses are globally unique - no 2 devices can have same addr
+
+first 3 bytes of MAC address are the **OUI(Organizationally Unique Identifier)** these get assigned to companies that make devices
+
+last 3 bytes arre unique to the device itself
+
+MAC addresses are written as a series of 12 hexadecimal characters separated by periods. eg:
+AAAA.AA00.0001, could also see periods after every other digit eg AA.AA.AA.00.00.01
+
+using these above examples, the OUI would be "AAAAAA", whcih is the first 3 bytes of the example. the second half is the unique identifier
+
+
+
+******************************************************
+MAC Address Table / How Switches Know where Devices Are / Sending Unicast message:
+
+unicast frame - a frame destined for a single target
+
+consider 3 PCs each connected to a switch. pc 1 wants to send a message to pc3, and the switch is between them both. 
+
+*********************
+PC1 will send a unicast frame with source and dest MAC addresses in it. pc1 sends the frame through its NIC(network interface card), which is connected to the switch. 
+
+the switch recieves the frame. the switches uses the source MAC to determine where pc1 is located. 
+***more specifically, the switch will add an entry to its *MAC Address Table*. each entry contains the MAC address of the machine and the switch interface the message came through***
+this way, the switch can know exactly what interface each MAC address is connected to, and thus know the location of the connected machiens. 
+
+**this process of adding entries to the MAC address table as described above is called "Dynamically learned MAC address aka Dynamic MAX address"** (this is because the switch learned teh MAC itself, nobody configured the switch to know about the device)
+
+all switches contain a MAC Address table. they all end entries by examining the SOURCE MAC Address of machines! this is the only way to associate a MAC with the switch interface. for example it can read the dest MAC address but it has no idea what interface that machine is plugged into and thus cant know where its located.
+*********************
+
+
+Unknown Unicast Frame
+there is still an issue tho, the switch adds the soruce MAC to its table, but it still does not know where the destination machine is located. this is called an *Unknown Unicast Frame*
+
+the only solution to this issue is to *flood* the frame. this means to send the frame out on all of its interfaces except the one it recieved the packet on
+
+the PCs that recieve the flooded frame will simply drop it if the dest MAC address does not match that machines MAC address. 
+
+the correct machine (dest MAC matches machines MAC) will accept the packet and process it up the OSI stack.
+
+unless the correct machine responds to the accepted packet, the switch will not know the MAC of the recieving machine and thus cant add it to the table. this means that all subsequent frames sent to that machine will still have to be flooded since the switch will not know the dest machine until it sends a frame itself
+
+
+Known Unicast Frame:
+
+this frame is when the switch does already have the destination MAC address in its address table. 
+
+this type of frame will not need to be flooded. they are simply sent along the one interface that matches the destination MAC address entry in the address table. 
+
+
+
+- on cisco switches, dynamic MAC addresses get removed from the MAC address table after 5 mins of inactivity 
+
+
+
+all of this works essentially the same even if there are multiple switches connected to one another each with their own separate LANs. the only difference is sometimes switches will have to forward frames to other switches. in this case, the same process still happens, the source MAC along with the interface the frame was recieved on will get added to the address table.
+
+consider a network with 2 switches, each having their own LAN. The two switches are connected to one another. a machine connected to switch1 wants to send a frame to a machine connected to switch 2. once the frame is forwarded by switch1 to switch2, switch 2 will add the source MAC and the interface it was received on to the address table. the only difference is the interface will just be the one that connects switch1 to switch2. this is still the interface switch2 would use to reach a machine connected to switch1. it works the same way.
+
+
+******************************************************
+
+
+
+
+
+
+
+
+Hexadecimal
+
+uses 16 possible digits: 0,1,2,3,4,5,6,7,8,9,A,B,C,D,E,F
+
+
+
+
+
+
+
+
+
+
+
+
+

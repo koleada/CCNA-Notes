@@ -1,0 +1,206 @@
+Day 19 - DTP/VTP
+
+
+DTP - Dynamic Trunking Protocol 
+
+DTP is a proprietary protocol made by cisco that allows cisco switches to dynamically determine their interface status(access or trunk) without manual config.
+
+basically 2 switches connected could form a trunk and all other ports would be access ports
+
+DTP is enabled by default on ALL cisco switches (ONLY CISCO SWITCHES)
+
+so far weve been manually congfiguring switchports using "switchport mode trunk" or "switchport mode access"
+
+for security reasons, manual config is still recommended, DTP should be disabled on all switchports 
+
+
+switchport mode ? - shows the options, one option is *dyanmic* which is what creates DTP 
+
+switchport mode dynamic ? - 2 options: *auto* or *desirable* 
+
+dynamic desirable mode will actively try to form a trunk with other cisco switches. it will form a trunk if connected to another switchport in the following modes:
+- switchport mode trunk 
+- switchport mode dynamic desirable
+- switchport mode dynamic auto
+
+for example say we have 2 swithces connected together on both of their g0/0 interfaces. SW1 has its g0/0 int manually configured as a trunk (switchport mode trunk), SW2 is in dynamic desirable mode. this will cause both switches to agree to treat the connection as a trunk
+
+*show interfaces <interface> switchport* - this gives us info on a switchport including the "administrative mode" which tells us the mode (eg dynamic desirable) it will also tell us if its a trunk and if it is a L3 port or a normla switchport
+
+
+
+dyanmic desirable:
+
+if 2 switches are both in dynamic desirable and connected the switches will still agree to treat the connection as a trunk essentially recognizing that they are connected and both are in DTP mode
+
+
+what if we have 1 switch in dynamic desirable and 1 in dynamic auto? 
+
+- dynamic auto basically says to the other switch if you want a trunk then i will do it but im not going out of my way to form a trunk. 
+
+so since the 1 switch is in desirable it wants a trunk so the switches again agree that their connection is a trunk 
+
+
+what if we have 1 interface manually configured to be an access port(switchport mode access) and 1 switch in dynamic desirable?
+
+since 1 switch is manually configured as an access port a trunk WILL NOT be formed so both ports will function as access ports
+
+when we run "show interfaces <int> switchport" we see the "operational mode" of the switch conifugred as dynamic desirable is "static access" which means an access port that belongs to a single VLAN that doesnt change unless we manually configure a different VLAN 
+
+(there are also 'dynamic access' ports in which aserver automatically assigns the VLAN depending on the MAC of connected device but this is not needed for CCNA)
+
+
+
+dynamic auto: 
+
+a switchport in dynamic auto mode will NOT actively try to form a trunk with other cisco switches. however, it will form a trunk if the switch its connected to is actively trying to form a trunk. 
+
+it will form a trunk wiht switchports in the following modes
+- switchport mode trunk
+- switchport mode dynamic desirable
+
+
+
+if we have 2 connected switches where 1 switchport is manually configured to be a trunk and the other is manually configured to be access, this will not work. it will result in an error and traffic will not pass thru the switches 
+
+
+
+*DTP will not form a trunk with a router, PC, etc. the switchport will be in access mode. so we need to manually configure these things
+
+
+- on older switches, dynamic desirable is default administrative mode
+
+- on newer switches, dynamic auto is the default 
+
+- can disable DTP negotiation on an interface with **switchport nonegotiate**
+
+- configure an access port with *switchport mode access* also disabled DTP negotiation on an interface
+
+**DTP should be disabled on ALL switchports. the switchport should be manually configured
+
+
+
+Switches that support 802.1q and ISL trunk encapsulations can use DTP to negoritate what encapsulation they will use
+
+- negotiation is enabled by default for this as the default trunk encapsulation mode is *switchport trunk encapsulation negotiate* 
+
+- ISL is favored over 802.1q so if both support it, it will be used
+
+- DTP frames are sent in VLAN1 when using ISL or in the native VLAN when using 802.1q (defualt native is VLAN1)
+
+when we run **show interfaces <int> switchport** we can see a field called "negotiation of trunking" which shows if DTP is enabled eg if the interface is sending DTP frames or not. if the interface is in dynamic desirable, auto or trunk modes it will be ON. if its an access port or if we use *switchport no negotiate* it will BE OFF
+
+
+
+VTP - VLAN Trunking Protocol
+
+VTP allows u to configure VLANs on a central VTP server switch and other switches(VTP Clients) will synchronize their VLAN database to the server
+
+it is designed for large networks with many VLANs so u dont have to configure each VLAN on every switch
+
+like DTP its rarely used and recommended to not use it
+
+VTP versions 1,2,3 
+
+3 VTP modes: server, client, transparent
+
+cisco switches operate in server mode by default
+
+
+
+VTP Servers:
+- can add/modify/delete VLANs. 
+- store VLAN database in non-volitile RAM(NVRAM) (makes it so the databased is saved during power off). 
+- will increase the *revision number* each time a VLAN is added/modified/deleted (revis num is importyant bc its how the switch knows the most current database version)
+- will advertise the latest version of the VLAN database on trunk interfaces and the VTP clients will sync their VLAN db to it.
+- *VTP SERVERS ALSO FUNCTION AS VTP CLIENTS* - this is because a VTP server will sync to another VTP server with a higher revision number
+
+
+VTP Clients: 
+- cannot add/modify/delete vlans
+- do not store vlan db in NVMRAM (in VTPv3 they do)
+- will sync their VLAN db to server with highest revis num
+- wil advertise their vlan db and forward VTP advertisements to other cleints over their trunk ports
+
+
+
+*show vtp status* - shows a bunch of VTP info. 
+
+- includes what version is being ran and what versions are capable of running
+- domain name - null by default. if we want vtp to sync across various switches we must configure all devices to have the same VTP domain name
+- shows how many VLANs can be supported locally
+- shows how many VLANs currently exist
+- **configuration revision** - this is the revision number
+
+VTPv1/v2 do not support extended VLAN range (1006-4094) so only 1005 vlans can be used. so if we want extended vlan ranges we must use v3
+
+clients using VTPv3 will store VLAN db in NVRAM
+
+**vtp domain <domain-name>** - assigns the VTP domain name
+
+when we create a VLAN once we have VTP running, the revision number will increase since we added a vlan
+
+
+**if a switch with not VTP domain name (domain NULL) recieves a VTP ad with a VTP name it will automatically joing that domain. so if we configure a VTP domain on one switch, other switches connected to it via trunks will make that their domain if they dont have a domain already
+
+**if a switch recieves a VTP ad in the same VTP domain with a higher revision number, it will sync its VLAN database to match the one with the higher revision num
+
+
+- one danger of VTP: if we connect an old switch with a higher revision number to your network (and the VTP domain name matches) all switches in the domain will sync their VLAN dbs to the old one. so this could cause major problems and essentially crash the whole network. the old switch vlan db could contain all different vlans but if the revis num is higher the other switches will take that vlan db
+
+
+
+VLAN Transparent mode:
+
+- does not participate in the VTP domain (does not sync its VLAN db)
+- maintains its own VLAN db in NVRAM. it can add/modify/delete VLANs but they wont be advertised to other switches 
+- will forward VTP ads over its trunk ports if the VTP ad is in the same domain as it (but it will not advertise its own VLAN db)
+
+
+
+**vtp mode client** - sets VTP mode to client
+- once we run this command, if we try to create a VLAN (eg w/ command **vlan 10**) on that cleint device it will fail
+
+**vtp mode transparent** - transparent vtp mode. (will NOT sync)
+
+
+**changing the VTP domain to an unused domain will reset revision numebr to 0
+
+**changing VTP mode to transparent will also reset the revision number to 0
+
+
+**vtp version <version-num>** - change vtp version. this will increase revision number and ads with this change will be sent other clients/servers will sync and begin using that version
+
+- vtpv1 isnt much different than v2. the difference is VTPv2 supports Token Ring VLANs so unless were using these theres no reason to use v2. (token ring is outdated so basically no reason to use v2 at all)
+
+- v3 has other stuff added but its out of scope
+
+
+
+*switchers operate in server mode by default
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

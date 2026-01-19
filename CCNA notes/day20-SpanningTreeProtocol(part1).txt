@@ -1,0 +1,235 @@
+Day 20 - Spanning Tree Protocol 
+
+
+Network Redundancy 
+
+Redundancy is a necessary part of netwokr design
+
+networks must run 24/7/365 even short downtime can be disastrous 
+
+if one network component fials u msut ensure other components will takeover with little or no downtime
+
+we want to implement redundancy at every possible point in the netowrk
+
+redundancy can be implemented by making more connections than we need, for example ensure every host can reach the internet via 2 or more different routers, and all hosts on a LAN can reach eachother by taking multiple different paths with multiple different switches 
+
+basically we want to ensure that if any device fails other the end devices can use different paths to reach any given destination 
+
+
+- one issue is that most normla PCs only have 1 NIC and thus can only be connected to 1 switch at a time. however, important servers typically have multiple NICs so they can be plugged into multiple switches for redundancy 
+
+if we think of a switch thats directly connected to end devices, this is a big point of failure because if it goes out the end devices wont be reachable bc thats their connection to the network. again w/ imporant servers we can plug them into multiple switches for redundancy
+
+
+
+Spanning Tree Protocol - L2 protocol to enable redundant L2 networks (within the LAN). we want multiple paths via multiple switches for a redundant netowrk but without spanning tree, there is a major problem that could crash the entire network
+
+
+Broadcast Storms
+
+consider a netowrk w 3 switches in a triangle formation where SW1 is connected to SW2 and SW3, SW2 is connected to 1 and 3, and SW3 is connected to 1 and 2. each switch has a single host connected to it. the LAN is 10.0.0.0/24
+
+if PC1 (attached to sw1) wants to communicate with sw2, it needs to know its MAC. to find it PC1 sents an ARP request with dest MAC of FFFF.FFFF.FFFF (broadcast). 
+
+when SW1 recieves the arp request, it will flood it out of all interfaces besdies the one it was received on. so SW3 and SW2 receieve the ARP request and they too flood it oout all of their interfaces.
+
+PC2 will recieve and reply to the frame but the broadcast frames being exchanged between SW2 and SW3 will remain on the netowrk even tho the arp reply has been sent. this basically creates an infinite loop of all switches flooding the broadcast frames. This is called a **broadcast storm** and will cause the network to be too congested to use
+
+remeber the TTL field in IP headers? well this is to prevent L3 infinite loops. ethernet headers (like arp requests) do not have a TTL field so these broadcasts will continue to be flooded by all switches forever. more and more frames will be flooded until no real traffic can pass
+
+network congestion is not hte only problem casused by broadcast storm. each time a frame arrives at a switchport, the switch uses the source MAC to learn the MAC addr and update its MAC addr table. when frames with the same source MAC repeatedly arrive on different interfaces, the switch is constantly updating the interface in its MAC addr table. this is called **MAC address flapping**
+
+
+
+So how can we design a reduntant network that avoids these major issues? 
+
+- Well, spanning tree protocol can certainly help us
+
+
+
+Spanning Tree Protocol 
+
+Classic Spanning Tree Protocol is IEEE 802.1D
+
+switches from ALL vendors sun STP by defualt 
+
+STP prevents L2 loops by placing redundant ports in a blocking state, essentially dissabling the interface
+
+these interfaces act as backups that can enter a forwarding state if active (=currently forwarding) interface fails
+
+itnerfaces in a forwarding state behave nromally. they send and recieve all normal traffic
+
+interfaces in a blocking state only send or recieve STP messages (called BPDUs - Bridge Protocol Data Units)
+
+
+Bridge PDUs 
+
+- a bridge was a netowrk device that came out sort of in between hubs and switches. theyre not important for the CCNA
+
+in this case bridge is essentially just referring to a switch since bridges are not used in mdoern networks
+
+
+
+so in our example from above STP could block the interface on SW3 thats conencted to SW2 preventing that infinite loop from starting. we could also block the interface on SW1 that connects to SW2. 
+
+
+
+HOW STP Works:
+
+- by selecting which ports are forwarding and which are blocking, STP creates a single path to/from each poiint in the netwokr, preventing L2 loops. 
+
+- there is a set process STP uses to determine which prots should be forwarding and which should be blocking
+
+- STP-enabled switches send/recieve Hello BPDUs out of all interfaces, the default timer is 2 seconds (the switch will send a Hello BPDU out of every itnerface once every 2 seconds)
+
+- if a switch recieves a Hello BPDU on an interface it knowns that interface is connected to another switch (routers, PCs, etc do not use STp so they not send HEllo BPDUs)
+
+
+
+BPDUs: what are they used for?
+
+- switches use one field in the STP BPDU, the "Bridge ID" field to elect a **root bridge** for the network
+
+- the switch with the lowest Bridge ID becomes the root bridge
+
+- all ports on the root bridge are put in a forwarding state and other switches in the topology must have a path to reach the root bridge
+
+*interfaces that do not recieve BPDUs must be connected to a non-switch device (router PC etc) so they can always be in forwarding state
+
+
+
+Bridge ID field is made of 2 subfields - the "Bridge Proriotiy" field (16 bits) and the MAC addr (of the switch) field which is 48 bits
+
+default bridge priority is 32768 on all switches so by default the MAC address is used as the tie-breaker (lowest MAC address becomes the root bridge) 
+
+the bridge priority is compared first, if they tie the MAC address is then compared. 
+
+
+- bridge priority field has been updated to conist of 2 parts - the Bridge priority (4 bits) and the Extended System ID (=VLAN ID) which is 12 bits
+
+why include VLAN id in this field? - Cisco switches use a version of STP called PVST (per-VLAN spanning tree). PVST runs a separate STP instance in each VLAN so in each VLAN different interfaces can be forwarding/blocking
+
+the reason the default bridge priority was 32768 is that the field is 16 bits and the first (largest) bit is set to 1 which comes out to 32768 in decimal. with the additiion of the Extended system id (VLAN id) this part has a 1 in the smallest bit which is 1 in decimal (VLAN 1) so the default bridge priority is now 32769 (in default vlan 1)
+
+
+if u want to change the switches bridge priority without changing vlan nums, what is the min unit of increase/decrease? 
+
+***bridge priority + extended systtem ID (vlan ID) is a single field of the bridge ID however the extended system ID is set and cannot be hcanged (bc it is determinded by VLAN id). thus, u can only change the total bridge priority (bridge priority+extended system ID) in UNITS OF 4096 - the value of the least significant bit of the bridge priority
+
+
+bridge priority 	  | extended system ID (Vlan Id)
+
+32768 16384 8192 4096 | 2048 1024 512 128 64 32 16 8 4 3 1 
+  1 													 1      //DEFAULT 'on' bits
+
+
+so if we want to reduce the total bridge priority we can 'turn off' 32768 and 'turn on' 16384,8192 and 4096. so the total bridge priority would be (16384+8192+4096+1)=28673 (the 1 is from the vlan Id)
+
+***stp bridge priority can only be changed in units of 4096!!***
+
+valid values that can be configured are 0, 4096, 80192, 12288, 16384, ..., 61440
+
+extended system ID value will then be added to the above values to get total bridge priority
+
+
+
+All interfaces on the root bridge are *designated ports*. designated ports are in a forwarding state
+
+
+more stuff on root bridge:
+
+- when a switch is powered on it assumes it is the root bridge
+
+- it will only give up its position if it recieves a 'superior' BPDU (lower bridge ID) 
+
+- once the topology has coverged and all switches agreee on the root bridge, only the root bridge sends BPDUs
+
+- other switches in the network will forward these BPDUs but will not generate their own original BPDUs
+
+
+
+root cost:
+
+each type of interface has an associated STP cost.
+
+10 MBPS = stp cost 100
+100 MBps = stp cost 19
+1 Gbps = stp cost 4
+10 Gbps = stp cost 2
+
+
+the root cost is the total cost of the outgoing interfaces on the path to the root bridge. the root bridge itself has a cost of 0 on all interfaces. 
+
+**only count cost of sending/outgoing interfaces
+
+
+the port connected to another switches root port MUST be designated. because the root port is the switches path to the root bridge another switch must not block it. 
+
+
+
+port ID:
+
+**show spanning tree** - talk more ab this later
+
+this command includes a column called Prio.Nbr - this shows the priority number of each port and the port number of each port
+
+**STP port ID = port priority (default 128) + port number**
+
+
+
+*every collision domain has a single STP designated port* 
+
+*each switch connection is a collision domain. so for any given connection there must be 1 designated port
+
+
+after we determine all designated and root ports, we have to ensure all collision domains ahve 1 designated port. to determine which port in the collision domain will be the designated port we check the following:
+1. the swtich wiht the lowest root cost will make its port designated
+2. if root cost is the same the switch with the lowest bridge ID will make its port designated
+3. the other switch will make its port non-designated (blocking)
+
+
+
+
+STP Steps:
+
+1. switch with the lwoest bridge ID is elected as root bridge, all ports on root bridge are designated ports (forwarding state). 
+
+2. each remaining switch will select ONE of its interfaces to be its **root port**. the interface with the lowest *root cost* will be the root port. root ports are also in a forwarding state. ports across from the root port are always designated ports. 
+root port selection:
+	1. lowest root cost
+	2. lowest neighbor bridge ID - this is used if there are multiple interfaces with the same cost. its essentially a tie breaker so the root port will just be determined the same as root bridge is (lowest bridge ID)
+	3. lowest NEIGHBOR port ID - this is another tie breaker that is used if 2 switches are connected to eachother twice so both connections have the same cost and the bridge IDs are exactly the same. **the port IDs being assessed for this are those on the connected switch, meaning if SW2 has 2 connections to SW3 we will choose the root port of SW2 based on the lowest port ID of the 2 connected interfaces ON SW3** **port ID discussed below**
+
+3. Each remianing collision domain will select ONE interface to be a designated port (forwarding state). the other port in the collision domain will be **non-designated** (blocking)
+Designated port selection:
+	1. Interface on switch will lowest root cost
+	2. interface on switch with lowest bridge ID
+
+
+
+*every designated port is connected to a root port or a non-designated port
+
+*1 designated port per collision domain (switch to switch connection)
+
+
+
+Checking if ports are root/designated/non-designated via CLI
+
+
+**show spanning tree** - this will give us a bunch of info including a list of all UP/UP ports. there is a 'role' column for these ports which will tell us if each is root,designated or non-designated
+
+can also do **show spanning tree vlan <vlan-num> detail** - which shows spanning tree info for the specified VLAN. 
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,110 @@
+Day 16 - VLANs part 1
+
+What is a LAN? - A group of devices (PC, servers, routeers, switches, etc) in a single location (home, office, etc)
+
+more specific: a LAN is a single **Broadcast Domain** including all devices in that broadcast domain 
+
+**broadcast domain** - is the group of devices which will recieve a broadcast frame (dest MAC of FFFF.FFFF.FFFF) sent by eny one of the members
+
+- when a switch recieves a broadcast frame it forwards it out all connected interfaces. when a router recieves a broadcast frame it recieves it but does not forward it
+
+
+*so broadcast domains are essentially separated by switches, so all devices connected to a switch are their own broadcast domain. **this includes a router interface that would recieve a broadcast frame. 
+
+
+*****2 connnected routers are technically also considered their own broadcast domain since if R1 sends a broadcast R2 will recieve it. 
+
+
+
+What is a VLAN?
+
+consider a smallish LAN for a business. the LAN consists of a router, a switch and devices for 3 departments, engineering, sales, and HR. 
+
+for security and efficiency purposes, it would be best to split up the devices for each of the 3 departments into their own subnets. for example, if an enginerring pc sends a broadcast its most likely going to be destined for another engineering pc but the frame will be sent to all devices on the LAN 
+
+- lots of uncessary broadcast traffic can reduce network performance 
+- we also want to limit who has access to what. in a single LAN all pcs can reach other directly without passing through a router/firewall, so if we configure security policies on the router they will not be used in communication between devices on the single LAN. 
+
+we split the departments into their own subnets, so 3 subnets in total. 
+
+the router must also have a different interface for each of the subnets. do to this we can use plug cables into 3 router interfaces and connect them to switch interfaces on each subnet
+
+doing this essentially forces packets that are destined for another subnet to pass through the router. so if a packet begins at a pc in enginerring subnet and is destined for a pc in Sales subnet, the packet will first be sent to the switch which will forward it to the router, the router will send it to the switch interface connected to sales subnet and the switch will then forward it to the correct sales pc. 
+
+the one issue with this is if the frame is broadcast or unknown unicast (dest mac FFFF.FFFF.FFFF) the switch will still flood the frame (send it out all interfaces) becasuse the switch is layer 2 and does not even know there are different subnets. 
+
+so basically we separated them into subnets but all devices are still in the same broadcast domain
+
+one solution to this is to use a separate switch for each subnet but its not flexible and is expensive 
+
+this is where VLANs come in 
+
+
+
+Virtual Local Area Networks
+ 
+we can use vlans to separate the subnets at layer 2
+
+to do this we configure each switch interface to be part of a specific vlan. so devices on the same subnet in our case would have their switch interfaces configured to be on the same vlan
+
+this allows the switch to view each subnet as an entirely different LAN and thus will not forward traffic in between VLANs including broadcast/unknown unicast traffic. 
+
+so broadcasts will only be forwarded to devices on the same VLAN it originated on
+
+
+*the router is used to send traffic in between VLANs NOT THE SWITCH
+
+
+
+VLANS are configured on switches on a *per-interface* basis
+
+they logically separate end hosts at layer 2
+
+
+**with VLANs configured, when the switch gets a broadcast frame from some VLAN it will flood that frame in all interfaces ASSIGNED TO THAT VLAN. that includes the router interface for the specific VLAN so the switch and router will recieve the broadcast as well as other devices on the vlan
+
+
+
+
+VLAN Configuration 
+
+**show vlan brief** - displays the VLANs that exist on the switch and what interfaces are in each vlan. (by default, all interfaces are in VLAN 1)
+
+vlan 1 and vlans 1002-1005 exist by default and cannot be deleted
+
+
+*interface range <int-range>* - configure all of the interfaces for a vlan at once
+
+*switchport mode access* - set interface as an 'access port' (access port - a switchport whcih belongs to a single VLAN and ususally connects to end hosts liek PCs. (gives PCs access to a specific netowrk/vlan)) (switchports that carry multiple VLANs are called 'trunk ports')
+
+*switchport access vlan <vlan-number>* - this command will set which vlan we want to assign. if the vlan doesnt exist the switch will automatically create it. 
+
+**<vlan-number> = any integer 2-1000 or something**
+
+
+in global config mode, 
+enter **vlan <vlan-number>**  - this is the command to make a VLAN but it will also allow us to configure one if its been created. well see the termial cursor change to (config-vlan)
+
+*name <name>*  - sets the name of a vlan (once in vlan config mode)
+
+
+
+LAB 
+
+/26 = .192
+
+2^6 = 64 
+
+0-63 so last addr = .62
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,52 @@
+Day 12 - The life of a packet
+
+Well go over the entire life of a packet being sent to a remote network 
+
+
+
+well consider pc1 and pc4 where pc1 wants to communicate with pc4. these devices are in entirely different LANs and are separated by multiple routers 
+
+
+when we want to send traffic we will know the destination IP but before sending any traffic we must resolve the destination mac address w/ ARP
+
+
+pc1 will initiate the arp request, the source IP will be its own IP and the dest IP will just be the IP of the default gateway (the interface closest to pc1). the dest mac will be broadcast (ffff.ffff.ffff) and the src mac will be pc1's mac. **all this is doing is getting the MAC address of the router interface that is pc1s default gateway
+
+the router will than respond with an ARP reply containing the MAC address of the specified interface IP, thus now pc1 know its gateways MAC 
+
+
+this dest mac is added to the traffic intended to go to pc4 and this packet gets sent to the default gateway
+
+
+the router receivies it, removes the ethernet header and looks up the destination IP in its routing table. it then we will forward the packet to the next-hop address specified by the most specific matching route in the table. 
+
+the router will have to change the MAC addresses in the packet, becasue now the source is the default gateway and the destination is the next hop address, likely another router
+
+thus, the router will initate an ARP request to learn the MAC of the device w/ the specified next-hop IP. the ARP sequence is basically the same 
+
+now the default gateway adds the newly discovered MAC as the dest MAC field of the packet
+
+
+the next router in lines recieves it, looks up dest IP in routing table, finds MAC of dest IP machine and forwards the packet to the next hop
+
+
+once the packet reaches the router closest to the destination machine
+
+the final router recieves the packet and looks up the dest IP in the routing table, the most specific entry should be a direct connection route. this final router will still need to perform an ARP request to the end device(specified by dest IP in the packet) to get its MAC. onec the router knows the MAC address the router forwards it out the specied interface in the matching route
+
+
+now if pc4 wanted to send traffic to pc1, THERE WOULD NOT HAVE TO BE ANY ARP USAGE *assuming the same route is taken just in reverse). since the arp requests were already performed by all devices on the path so they now their next hops MAC 
+
+
+
+
+
+
+
+
+
+
+
+
+
+

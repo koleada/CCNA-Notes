@@ -1,0 +1,144 @@
+Day 21 - STP Toolkit part 2 - BPDU Guard and BPDU Filter
+
+
+Portfast and BPDUs
+
+portfast makes a port start in the forwarding state when it is connected but it does not disable STP on the port. the port will continue to send BPDUs every 2 seconds, but the connected end host will just ignore them because they dont run STP
+
+because end hosts dont run STP and send BPDUs a protfast-enabled port should NOT recieve BPDUs
+
+but this could happen if someone were to change a connection or something. 
+
+
+if a portfast enabled port recieves an STP BPDU it will revert to acting like a regular STP port (without portfast)
+
+
+
+- portfast should only be enabled on ports connected to NON-SWITCH devices (end host, router)
+
+- a portfast port still sends BPDUs and will operate like a regular STP port if it recieves BPDUs from a nighbor
+
+- if an end user carelessly connects a switch to a port meant for end hosts and could affect (negatively) the STP topology
+
+BPDU Guard acts as a safe guard against this!!
+
+
+BPDU guard protects the network from unauthorized switches being connected to ports intended for end hosts
+
+- it can be configured separate from portfast but theyre usually used together. (both enhance STP functionality on ports intended for end hosts)
+
+- BPDU guard enabled ports continue to send BPDUs but if it receives a BPDU it enter the  *error-disabled* state (this basically disables the port)
+
+
+BPDU Guard - can be configured in 2 ways like portfast
+
+1. in int config mode enter *spanning-tree bpduguard enable* 
+2. in global ocnfig enter *spanning-tree portfast bpduguard default*
+
+when we do the 2nd way BPDU guard gets activated on ALL PortFast Enabled ports (no necessarily all access ports)
+
+
+*spanning-tree bpduguard disabled* in int config mode to disable bpdu guard
+
+
+ErrDisable:
+
+a port goes in this state if it receives a BPDU with BPDU guard enabled
+
+- ErrDisable is a cisco switch feature that disabled a port under certain condiitions such as BPDU guard violation
+
+we can run **sh int <int>* to check the state of a port, it will say ErrDisabled if thats the state the port is in
+
+used for a couple other violations like power policy violations, port secuirty, and DAI. 
+
+
+how to re-enable an err-disabled port?
+
+- first solve the underlying issue that caused it to go into this state
+
+- if u re-enable the port without fixing the issue, it will just be err-disabled again
+
+1. manual: use *shutdown* and *no shutdown* to reset disabled port
+2. automatic: ErrDisable Recovery 
+
+
+ErrDisable Recovery 
+
+- a feature that automatically re-enabled err-disabled ports after a certain period of time
+
+*sh errdisable recovery* - gives information on recovery 
+
+this feature is disabled by default 
+
+default recovery timer is 300 seconds (5 min) so err-disabled interface will be re-enabled afte 5 mins. *appears as "Timer interval" in the recovery info output
+
+*errdisable recovery interval <seconds>* - use to modify the recovery timer
+
+
+*errdisable recovery cause <cause>* - enable errdisable recovery for ports disabled by a particular cause, in this lecture were using it for BPDU Guard
+
+*errdisable recovery cause bpduguard*
+
+
+even if we use errdisable recovery we still NEED to fix the underlying issue or the interface will jsut go right back to disabled
+
+
+
+BPDU Filter:
+
+a switchport connected to an end hosts continues sending BPDUs every 2 seconds regardless of if portfsat/ bpduguard are enabled. 
+
+if the port isnt connected to a switch, sending BPDUs is unnecessary and undesirable for a few reasons: 
+
+1. sending BPDUs uses some bandiwdth and processing power on the switch 
+2. BPDUs contain info about LANs STP topology, if max security is a concern we should avoid sending this to user devices
+
+BPDU Filter solves this probelm by preventing a prot from sending BPDUs
+
+
+How it works?
+
+- stops a port from sending BPDUs
+
+- unlike BPDU guard it does not disable the port if it recieves a BPDU
+
+can be enabled in 2 ways:
+
+1. in if-config enter *spann bpdufilter enable** - this makes the port not send BPDUs and ignore any BPDUs it recieves, in effect it basically disables STP on the port 
+**USE WITH CAUTION** - putting htis on the wrong ports can cause perminant L2 loops (portfast only causes temp. ones) this can bring down a network
+
+2. from global config enter *spanning-tree portfast bpdufilter default* - this will activate filter on all portfast enabled ports
+
+- can use *spanning-tree bpdufilter disable* to disable on specific ports
+
+this will make ports not send BPDUs. if the port recives a BPDU, portfast and BPDU filter are disabled and it operates as a normal STP port. 
+
+
+
+recommendation: enable portfast and bpduguard either way (by port or by default)
+
+*only enable BPDU filter by default (from global config) unless u have a very good reason to do it by port
+
+
+bpduguard and bpdufilter can be enabled on the same port at the same time:
+
+if bpdufilter is enabled in global config mode and the port recieves a BPDU:
+1. BPDU filter will eb disabled
+2. BPDU guard will be triggered (and errdisable the interface)
+
+
+if bpdufilter is enabled in interface config mode and the port recieves a BPDU:
+1. the BPDU will be ignored
+2. bpdu guard will NOT be trigger (bpdu guard has no effect)
+
+
+
+
+
+
+
+
+
+
+
+

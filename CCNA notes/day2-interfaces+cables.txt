@@ -1,0 +1,163 @@
+Interfaces and Cables
+
+RJ-45 ports - (RJ=registered jack) these ports are just what u plug an ethernet cable into eg to connect to router via a wired connection
+
+Ethernet - a collection of network protocols/standards. we will focus on cabling as defined by ethernet standards. these standards are super important to ensure all ports/cables are the same size. for example if there were different sized/shaped ethernet cables the PC/cable manufacturers would likely make products that dont work together
+
+
+
+Bits and Bytes:
+Connections between networked devices operate at a set speed. 
+
+these speed is measured in bits/second (a bit is just a 0 or 1) (bits could be megabits, gigabits etc)
+
+in a cable, a bit is represented by electrical charge. so 0 will have a certain charge, and 1 will have a different charge
+
+a byte is a series of 8 bits (1 byte = 8 bits)
+
+speed is in BITS not bytes. each bit will get to the destination one at a time, to send a byte is just sending 8 bits, so we measure in bits 
+
+1 kilobit(Kb) = 1,000 bits
+1 megabit(Mb) = 1,000,000 bits
+1 gigabit(Gb) = 1,000,000,000 bits
+1 terabit(Tb) = 1,000,000,000,000 bits (currently this one is too large to be used to measure speed)
+
+
+
+Ethernet Stadnards:
+- defined in the IEEE 802.3 standard in 1983 (IEEE=Institute of Electrical and Electronics engineers)
+
+** memorize copper standards **
+
+speed, common name, IEEE standard, informal name, max length
+10 Mbps, ethernet, 802.3i, 10BASE-T, 100m
+100 Mbps, fast ethernet, 802.3u, 100BASE-T, 100m
+1 Gbps, gigabit ethernet, 802.3ab, 1000BASE-T, 100m
+10 Gbps, 10 Gig ethernet, 802.3an, 10GBASE-T, 100m
+
+
+
+UTP Cables
+
+The copper cables used in Ethernet standards are UTP Cables:
+UTP = Unshielded Twisted Pair 
+
+Unshielded - this means the cables have no matallic shield which could make them vulnerable to electric interference
+
+Twister Pair - there are always 2 cables twisted together, this helps protect against electromagnetic interference (EMI)
+
+
+
+10BASE-T(ethernet) and 100BASE-T(fast ethernet):
+
+an RJ-45 cord (ethernet cord) has 8 pins, but not all copper cables use 8 wires. 10BASE-T(ethernet) and 100BASE-T(fast ethernet) use 2 pairs(4 wires total) and thus only 4 pins on the RJ-45. 
+
+say were connecting a PC to a switch using a fast ethernet connection: 
+- fast eth only has 4 wires total, so well only use 4/8 pins on our RJ-45 plug
+
+- the first twister pair(2 wires) will be connected to pins 1 and 2 on the RJ-45. 
+- the *PC* will use pins 1 and 2 to **transmit data(Tx)** to the switch. 
+- The *switch* then cannot transmit data on those pins, so it will use them to **recieve data(Rx)**
+
+- The next pins used are 3 and 6. the switch uses these to transmit data (Tx) and the PC uses them to recieve data (Tx). This is always standard as this is how a PC network card works. 
+
+This configuration described above ^^ allows for **full-duplex transmition** which means both devices can send and recieve data at the same time without any collision or error
+
+
+Now lets consider a Router being connected to Switch via Fast ethernet (aka 100BASE-T) cable:
+- same thing, 4 wires in total, pins 1/2 and 3/6 are used 
+- we know the switch recieves on 1/2 and transmits on 3/6
+- the router transmits and recieved in the exact same way a PC NIC, so it transmits on 1/2 and recieved on 3/6
+
+once again this creates full-duplex transmition. 
+
+so, router/PC transmit/recieve in the same way, the switch transmits/recieves in opposite way
+
+for these examples above, they would be connected via a **Straight-through cable**, which works well since router/switch or PC/switch transmit and recieve opposite to one another. all this cable means is that the cable has 2 RJ-45 ports (eth) pin 1 or the one port connected directly to pin 1 on the other port, pin2 connects to pin2 etc etc. 
+
+However, we dont always connect router to switch or pc to switch. what if we want to connect router to router or connect 2 PCs or even PC to Router (both trans/recv on same pins)?
+
+- if we use a straight through cable to connect 2 routers, it will not work as 1 router would have to recieve on pins 1/2 which it is not capable of doing so communication will not happen. (the same concept applies to connecting 2 switches, 2 PCs, router to PC, etc)
+
+- to sucessfully connect 2 devices that transmit and recieve on the same pins, we must use a diferent cable: 
+
+**Crossover Cable** - The pairs of pins on each RJ-45 port on the 2 sides of the cable are reversed. so pin1 on one port connects to pin3 on the other side, pin2 connects to pin6, pin3 connects to pin1, and pin6 connects to pin2. this makes the wires crossover eachother, giving it its name
+
+this cable allows 2 devices that trans/recv on same pins to communicate to one another
+
+memorize:
+router - Tx Pins: 1/2, Rx Pins: 3/6
+firewall - Tx Pins: 1/2, Rx Pins: 3/6
+PC - Tx Pins: 1/2, Rx Pins: 3/6
+Switch - Tx Pins: 3/6, Rx Pins: 1/2
+
+nowadays, most network devices have evolved past having to worry about what cables to use
+
+this is due to ***Auto MDI-X*** -> this allows devices to detect what pins their neighbor is transmitting on and adjust what pins the device uses to transmit/recieve data 
+
+
+
+1000BASE-T(Gigabit Ethernet) and 10GBASE-T(10 Gigabit Ethernet):
+
+- these wires use all 8 wires are used (and thus all 8 pins on the RJ-45)
+
+the pairs are: 1/2, 3/6, 4/5, 7/8
+
+in addition to using all 4 pairs of wires, each pair is bi-directional, meaning they can both transmit and recieve data. this is part of the reason they can operate at much faster speeds
+
+
+
+Fiber-Optic Connections:
+
+SFP-transceiver - Small Form-Factor Pluggable
+
+newver switches have ports to plug in SFP-trasceivers, sometimes more of these than normal RJ-45 ports.
+
+once we insert the SFP, we then have to attach a fiber-optic cable to the SFP
+
+rather then electrical signal over copper wire, these send light over glass fibers
+
+the plugs on this cable have 2 connectors on each end, one for transmitting one for recieving
+
+UTP cables use different coppor wires to transmit/recv, fiber optic instead uses separate cables for Tx/Rx. So Tx cable on right connects to Rx on the left, and vice-versa
+
+4 main layers of fiber optic cable:
+- the innermost layer(1) is the fiberglass core itself (light gets transmitted through this)
+- next innermost layer(2) is cladding that reflects light
+- the second to outermost layer(3) is a protective buffer
+- the outermost layer(4) is the outer jacket of the cable
+
+2 main types of fiber-optic cables - **single-mode and multimode**
+
+multimode - the core diameter is wider than single-mode fiber, this allows multiple angles (modes) of light waves to enter the core. this allows longer cables than UTP but still shorter than single-mode fiber. cheaper than single-mode (due to cheaper SFP transmitters)
+
+single-mode - core diameter is narrower than multimode. light enters at a single angel (mode) from a laser-based transmitter. this allows longer cable lengths than both UTP and multimode. more expensive than multimode (due to laser transmitters)
+
+
+Fiber-Optic cable standards:
+
+Informal Name, IEEE standard, speed, cable type, max length
+1000BASE-LX, 802.3z, 1Gbps, multi or single-mode, 550m(Multimode)/5km(Single-mode)
+10GBASE0SR, 802.3ae, 10Gbps, multimode, 400m
+10GBASE-LR, 802.3ae, 10Gbps, single-mode, 10km
+10GBASE-ER, 802.3ae, 10Gbps, Single-mode, 30km
+
+
+
+UTP vs Fiber-Optic Cableing 
+
+UTP - cheaper than fiber, shorter max distance, can be vulnerable to EMI(electromagnetic interference), RJ45 ports are cheaper than SFP ports, emit(leak) a faint signal outside of the cable which could be copied (security risk)
+
+fiber - higher cost, longer max distance, sfp more expensive than rj45, singlemore more than multi, do not emit outside signal
+
+
+
+
+
+
+
+
+
+
+
+

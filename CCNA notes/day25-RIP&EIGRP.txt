@@ -1,0 +1,388 @@
+Day 25 - RIP & EIGRP
+
+
+RIP:
+
+- RIP (Routing INformation Protocol) - Industry Standard Protocol
+
+- Distance vector IGP (uses routing-by-rumor logic to learn/share routes)
+
+- uses hop count as its metric (one router = 1 hop (bandwidth is irrelevant))
+
+- the max hop count is 15 (anything more than that is considered unreachable)
+
+- Has 3 versions:
+	RIPv1 and v2 used for IPv4
+	PIPng (RIP Next Gen) used for IPv6
+
+- uses 2 message types:
+	Request: to ask RIP-enabled neighbor routers to send their routing tables
+	Response: To send the local routers routing table to neighboring routers
+
+- by default RIP-enabled routers will share their routing table every 30 seconds. (can cause probs in large networks bc of all the updates being sent)
+
+*RIP really isnt used in large modern networks. could be used on small ones
+
+
+RIPv1 and RIPv2
+
+RIPv1: very old shouldnt really be used.
+
+	- only advertises **classful addrs** (Class A, Class B, Class C). in modern netowrks the concept of classful addrs is not used
+	- doesnt support VLSM, CIDR (subnetting stuff)
+	- doesnt include subnet mask info in advertisements (respones messages) so if the IP addr is in Class C range the subnet mask is assumed to be /24. similarly 10.1.1.0/24 will become 10.0.0.0 (class A addr so assumed to be /8). 172.16.192.0/18 will become 172.16.0.0(assumed to be /16) and 192.168.1.4/30 will become 192.168.1.0(assumed to be /24)
+	- messages are broadcast to 255.255.255.255
+
+RIPv2: improves upon v1 in a few ways
+	
+	- supports VLSM, CIDR
+	- includes subnet mask info in advertisements
+	- messages are *multicast* to 224.0.0.9 (this is class D addr which is reserved for multicast)
+
+
+broadcast messages are delivered to all devices on the local netwokr
+
+multicast messages are delivered only to devices that have joined a specific multicast group
+
+
+
+RIP Config:
+
+(not on CCNA but its very simple and helpful in learning dynamic routing its also similar to OSPF)
+
+*router rip* - enter rip config mode prompt will say "(config-router)"
+
+*version 2* - make the router use RIPv2 (not necessary but should always use v2 if using rip)
+
+*no auto-summary* - auto summary is on by defualt and it automatically converts advertised networks to classful networks (destroying the main reason of using RIPv2)
+
+*network 10.0.0.0* - this command is classful, it will automatically convert to classful networks (eg network 10.0.12.0 would be converted to "network 10.0.0.0"). bc of this there is no reason to enter netwokr mask. 
+
+
+The *network* command:
+
+this command tells the router to:
+
+	- look for interfaces with an IP addr that is in the specified range
+	- activate RIP on the interfaces that fall in the range
+	- form adjacencies with connected RIP neighbors
+	- adverrtise the network prefix of the interface (NOT the prefix in the network command)
+
+- The OSPF and EIGRP network commadns operate in the same way
+
+
+so when we enter **network 10.0.0.0** 
+
+the addr specified is assumed to be 10.0.0.0/8
+
+R1 will then look for any interfaces that matches 10.0.0.0/8. /8 just means the first 8 bits (10 in decimal) need to match. 
+
+so R1 will check its interfaces to see if their IPs being with a 10 and if they do the router will activate RIP on both of them. 
+
+r1 will then form adjacencies with the routers its connected to on the RIP enabled interfaces
+
+for this example, R1 has 2 matching interfaces on the following 2 networks: 10.0.12.0/30 and 10.0.13.0/30. R1 will not advertise 10.0.12.0/30 and 10.0.13.0/30 (NOT 10.0.0.0/8) to its RIP neighbors. 
+
+
+passive interfaces:
+
+*although there are no routers directly attached to R1's g0/0 interface, it will still send RIP advertisments out of this interface. this is uncessary traffic and so we should configure g0/0 as a ***passive interface***
+
+**must enter rip-config mode (config-router) w/ *router rip*
+
+once in rip config enter:
+
+**passive-interface g0/0** - makes g0/0 passive
+
+this command tells the router to stop sending RIP advertisements out of the specified interface
+
+however, the router will continue to advertise the network prefix of the interface (eg 172.16.1.0/28) to its RIP neighbors (directly connected routers)
+
+**we should always use this command on interfaces that DONT have ANY RIP neighbors
+
+**EIGRP and OSPF both have the same passive itnerface functionality and use the same exact command
+
+
+
+Advertise a defualt route into RIP 
+
+lets say R1 is connected to the internet via its g3/0 interface which is on the network 203.0.113.0/30
+
+we would first configure a default route on R1 that leads to the internet. so any routes that dont match entries in the routing table will be sent to the next-hop specified in the defualt route
+
+now we want to use RIP to tell R1s RIP neighbors about this default route so they too can reach the internet
+
+the command to share the default route to RIP: 
+
+enter RIP config with *router rip*
+
+**default-information originate** - once we enter this the default route on R1 will be advertised to its RIP neighbors (R2 and R3) and those routers will then share with their RIP neighbros etc
+
+
+
+*show ip protocols* - this command can be used with RIP, EIGRP and OSPF to check various things
+
+- the dynamic routing protocol is included in the output
+
+- includes some timers used
+
+- includes version info
+
+- maximum path - this field refers to load balancing, by default RIP will insert up to 4 paths to the same dest into the routing table if they have the same metric.
+
+	the maximum path can be changed with **maximum-paths <1-32>**  - THIS IS DONE VIA RIP config mode
+
+- networks entered with the network command - just what interface RIP is active on
+
+- includes passive interfaces if any
+
+- under Routing Info Sources section we ca nsee the routers RIP neighbors 
+
+- finally we see the distance field which is the AD (120 for RIP by default). again this can be changed if we want RIP to be preferred 
+
+to change the AD we first enter RIP config (**router rip**) then enter **distance <1-255>**
+
+
+
+EIGRP
+
+Enhanced Interior Gateway Routing Protcol
+
+- Wsa cisco proprietary but cisco has now published it openly but its still really only used on cisco devices
+
+- considered an advanced/hybrid distance vector routing protocol 
+
+- much faster then RIP in reacting to changes in the network
+
+- Does not have the 15 hop-count limit of RIP (supports large netwokrs)
+
+- sends messages using multicast address 224.0.0.10
+
+- the only IGP that can perform unequal-cost load-balancing (by defualt it performs ECMP load-balancing over 4 paths liek RIP). What this means is that EIGRP will load balance accounting for their bandwidth so paths with higher metric will get less traffic sent over them while paths with lower metric will get more traffic 
+
+*great protocol but since its very much limited to cisco stuff its not used anywhere near as much as OSPF. (which is why cisco made OSPF the focus of dynamic routing for CCNA)
+
+
+
+
+EIGRP Config:
+
+(could have RIP and EIGRP running at the same time but its a waste of resources so we should only have 1 running routing protocol at a time)
+
+*router eigrp <autonomous-system number>* - enter EIGRP config mode. the AS number we use in this command MUST MATCH BETWEEN ROUTERS OR THEY WILL NOT FORM AN ADJACENCY AND SHARE ROUTE INFO (could just use 1 for AS number)
+
+*no auto-summary* - same as RIP, EIGRP will advertise classful addrs. auto-summary might be enabled or disabled by default depending on the router/IOS version so we should always run this just to be sure
+
+*passive-interface <int>* - same as RIP. we should make any interfaces that are not connected to routers passive
+
+*network 10.0.0.0* - we can specify a subnet mask for EIGRP, if we dont it will assume classful.  this is used to 'enable' EIGRP on router interfaces that match the IP. so if the router has 2 interfaces on different subents 10.0.12.1 and 10.0.13.0 we would use this command to enable EIGRP on both of those interfaces since 10.0.0.0 without a mask is assumed to be /8.
+
+*network 172.16.1.0 0.0.0.15* - this is what the network command looks liek if we specify a subnet mask. we would use this if we want to enable EIGRP on an interface within the 172.16.1.0/28 network. but whats up with that subnet mask it looks super weird?
+
+	- EIGRP uses a wildcard mask instead of a normal subnet mask. so for /28 the subnet mask is 255.255.255.240 the corresponding wildcard mask is 0.0.0.15 (255-240=15). 
+
+	- wildcard mask is basically an inverted subnet mask. so all 1s in the subnet mask are 0 in the equivalent wildcard mask. all 0s in the subnet mask are 1 in the equivilent wildcard mask. 
+
+ex convert subnet mask to wildcard mask:
+
+255.255.255.0 = 11111111.11111111.11111111.000000000 = /24
+
+equal wildcard mask is 00000000.00000000.00000000.00000000 = 0.0.0.255 = /24
+
+
+ex2: /16 = 255.255.0.0 -> its wildcard mask is -> 0.0.255.255
+
+ex3: /8 = 255.0.0.0 -> wildcard: 0.255.255.255
+
+
+lets look at some harder examples:
+
+/28 = 255.255.255.240 = 11111111.11111111.11111111.11110000
+
+so wildcard is 00000000.00000000.000000000.00001111 = 0.0.0.15
+
+
+ex 255.255.255.128 = 1111111.11111111.11111111.10000000 = /25
+
+wildcard = 0.0.0.01111111 = 0.0.0.127 (255-128=127)
+
+
+ex 255.252.0.0 -> its wildcard would be 0.3.255.255 = /14
+(255-252=3)
+
+ex 255.255.224.0 -> its wildcard would be 0.0.31.255 = /19
+(255-224=31)
+
+
+
+function of wildcard mask:
+
+- 0 in wildcard mask = must match (between interface IP addr & EIGRP *network* command)
+
+- 1 in wildcard mask = dont have to match 
+
+so if the IP on R1s g2/0 int is 172.16.1.14
+
+we would use *network 172.16.1.0 0.0.0.15* which means only the final (rightmost) 4 bits DO NOT need to match. the leftmost 28 bits must match. 
+
+0.0.0.15 = 255.255.255.240 = /28 which has 4 host bits
+
+172.16.1.14 = 10101100.00010000.00000001.0000 | 1110
+172.16.1.0  = 10101100.00010000.00000001.0000 | 0000
+
+as we can see the first 28 bits do match between the IP of the interface and the one we supplied in the network command so EIGRP would be enabled on that interface
+
+*if we were to change the wildcard mask to 0.0.0.7 there would NOT be a match because that 29th bit would in the interface IP is a 1 but in the ip we supplied in the network command its 0 so if we ran that EIGRP would NOT be enabled on the interface
+
+*if we ran *network 172.16.1.8 0.0.0.7* would this match? well the last octet is 00001000 = 8 in the IP in the network command. we need 29 bits to match. it would match because the 29th bit (and all before it) match since in the new network command supplied IP we made the 29th bit a 1. 
+
+
+ex. R1 int IP is 172.16.1.14 and we run *network 168.0.0.0 7.255.255.255
+
+248.0.0.0 is normal subnet mask which is 11111000 so that means we need only the first 5 bits to match
+
+172. = 10101|100
+
+168. = 10101|000
+
+this would be a match since the first 5 bits are the same. therefore if we ran this EIGRP would be enabled on the interface. 
+
+
+************************************************************
+***we can use a bunch of different IPs and wildcard masks in the *network* command that will match an interface
+
+- typically we will jsut keep it simple and use the same prefix as the internet length itself OR use a /32 wildcard mask and exactly match the IP of the internet mask. 
+
+(/32 wildcard mask is 0.0.0.0)
+************************************************************
+
+
+**sh ip route eigrp** - basically shows the routing table but only including routes learned with eigrp. (could replace eigrp with static to see all static routes on the router)
+
+**sh ip eigrp topology** - shows all routes learned via EIGRP, including ones that are not currently in the routing table. more detailed then the prior command
+
+
+
+
+sh ip protocols:
+
+lets look at this command once EIGRP is running
+
+we see the routing protocol is 'eigrp 1' (where 1 is the AS number we configured)
+
+- EIGRP uses interface bandwidth and delay as metrics by defualt. in the metric wight section K1 and K3 will both be set to 1 by default since these correspond to bandwidth and delay. 
+
+- router ID: in EIGRP and OSPF each router has a unique router ID which identifies it within the AS. router ID is jsut an IP. it is determined like this:
+
+	Router ID order of priority:
+
+	1. manual config (if we manually configure router ID thats what will be used)
+	2. highest IP addr on a loopback interface. (if no manual config)
+	3. highest IP addr on a physical interface (if no loopback addrs are configured)
+
+the routerID is just a 32 bit number in dotted decimal that looks like an IP
+
+to change routerID we do **eigrp router-id 1.1.1.1** 
+
+
+- auotmatic summarziation - disabled in our intial config
+
+- max paths - 4 by default again (used for load balancing)
+
+- passive inters
+
+- neighbors
+
+- EIGRP has 2 ADs - 90 for internal routers and 170 for external 
+
+
+
+sh ip route:
+
+eigrp routes in the routing table are denoted with a D 
+
+the metric costs for EIGRP are super high because the metrics are just complex. 
+
+
+
+setting up a loopback interface:
+
+enter global config
+
+interface ? - see interface options, one being 'loopback'
+
+**interface loopback <loopback-int-number>** - the number is 0-2147483647 (max number of loopbacks possible, will be different on different devices)
+
+so we could do **interface loopback 0** which would create the loopback interface and put us in interface config mode. we then simply give it an IP as we normally would so
+**ip addr <ip> <netmask>** typically we will just use a /32 netmask (255.255.255.255) 
+
+*loopback interfaces are always up by default unless we shut them down manually
+
+
+
+
+EIGRP Metric (cont.)
+
+- by default EIGRP uses bandwidth and delay to calculate metric
+
+- ([k1*bandwidth + (k2*bandwidth)/(256-load)+k3*delay]*[k5/(reliability+k4)])*256
+
+default K values:
+
+k1=1, k2=0, k3=1, k4=0, k5=0
+
+we can simplify this formula like this: metric = bandwidth + delay
+
+bandiwdth is the bandwidth of the SLOWEST LINK on the path and delay is the delay of ALL LINKs on the path to the dest
+
+delay is a default value based on the bandiwdth of the interface
+
+
+
+EIGRP Terms
+
+feasible distance = the routers metric value to the routes destination
+
+reported distance (aka advertised distance) = the nighbors metric value to the routes destination
+
+when we run *sh ip eigrp topology* it will show us the feasible and reported distances of the routes. it will be formatted like this (<feasible distance>, <reported distance>)
+
+sucessor = the route with the lowest metric to the dest (the best route)
+
+feasible successor = an alternate route to the destination (not the best route) which meets the "feasibility condition".
+
+feasibility condition: a route is considered a feasible successor if its reported distance is lower than the successor routes feasible distance
+
+
+why does eigrp have this system of feasible successors? 
+	- its a loop prevention thing, if a route meets feasibility condition it is guarenteed to not be a looped route
+
+
+
+EIGRP Unequal-cost load-balancing
+
+when we run *sh ip protocols* we will see a field "EIGRP max metric variance" which has a value of 1 by default. 
+
+variance 1 = only ECMP load-balancing will be performed
+
+so by default, EIGRP does not perform uneuqla cost balancing, its something we must ocnfigure manually. 
+
+
+unequal cost load-balancing config:
+
+enter EIGRP config mode
+
+*variance ?* - shows us the next arg is a number 1-128 called the metric variance multiplier
+
+*variance 2* = feasible successor routes with an FD up to 2x the successors routes FD can be used to load-balance 
+
+the *variance 2* command essentially enabled unequal cost balancing
+
+
+*EIGRP will only perform unequal-cost load-balancing over feasible successor routes. if a route doesnt meet the feasibility requirement, it will NEVER be selected for load-balancing regardless the variance
+
+
+so once we do this we should see new routes appearing in the routing table even tho they have a higher metric than another route to the same dest. EIGRP will spread traffic over these routes in proportion to their metric, so lower metric will get more traffic, higher metric will get less
+
+
+

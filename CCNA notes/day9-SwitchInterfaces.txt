@@ -1,0 +1,171 @@
+Day 9 - Switch Interfaces 
+
+review:
+
+switches have way more interfaces than routers, since switches are used to connect end devices and they usually connect into the router too
+
+the switches have basically the same cli as the routers. eg "show ip interface breif" still shows all of the interfaces
+
+interestingly, when we run "sh ip int br" we see the first 4 fastethernet interfaces have "UP" for the status and protocol, even though we have not yet configured those interfaces. the router shows all down until we configure.
+
+why is this? - router interfaces are administratively down by default (because they had the *shutdown* command applied to them by defaalt). switch interfaces are not administratitively down by default so if you connect a end device to a switch w/ a cable the interface u plugged into will show as "up" automatically wihtout configuration 
+
+the IP address for these interfaces will be unassigned since theyre L2 interfaces and dont really need IPs at lesat for now
+
+***switch interfaces do NOT have shutdown command applied so they will be in up/up state if connected to another device or in the down/down state if not connected to another device
+
+
+
+*show interfaces status*
+
+columns: 
+
+port - just lists the interface names eg Fa0/1
+
+name - description of the interface (not sure why they called it name)
+
+status - different then status field from sh ip int br. connected interface will show "connected" here and interfaces that arent connected will show "notconnect"
+
+Vlan - can be used to divide LANs into smaller LANs (the interface thats connected to another switch will have "trunk" here- well talk ab this in VLAN vid)
+
+Duplex - indicates if device is capable of sending and recieving data at the same time which is known as "full-duplex" or if its not that's called 'half-duplex'. The duplex column is set to 'auto' by default. this means the switch and the machine connected on a given interface will negotiate and use full-duplex if possible. a-full in this column means it was originally auto and than sucessfully initiated full-duplex communication
+
+speed - also 'auto' by default. since these are FastEthernet than can run up to 100Mbps but they can also perform at 10Mbps. with 'auto' the switch will negoitiate with the connected machine and use the highest speed both machines allow. so 'a-100' means a speed of 100Mbps wsa auto negotiated by the connected machine and the switch
+
+type - jsut tells the type of connection each interface cna make. for example '10/100BaseTX' is used for FastEth capable of running 10 or 100 Mbps and it is UTP cable hense the BaseTX. if these were instead SFP connections, wed see that in this field 
+
+
+
+Configuring interface speed and duplex
+
+auto speed and duplex works well so we usually dont touch it at all but well still look at how to do it anywasy
+
+1. conf t
+2. int f0/1
+3. speed ? -> this tells us the arguments that can be supplied in place of the ?. for FastEth it will be 10, 100, or 'auto'
+3. duplex ? -> same exact thing but it returns 'auto', 'full', 'half'
+
+so for these we could do 'speed 100' and 'duplex full'
+
+if we look at 'sh int status' after doing this duplex for the interface we changed will be 'full' NOT 'a-FULL' same goes for speed
+
+*** its convienent that switch interfaces are enabled by default BUT IT IS A SECURITY CONCERN as any device plugged into these would automatically become connected to our network. for this reason **we should disable ALL UNUSED INTERFACES** 
+
+
+how to configure a range of interfaces:
+
+since theres many interfaces we want a fast way to configure multiple interfaces in the same way
+
+in global config mode enter: ***interface range f0/5 - 12*** 
+
+this will range our prompt in the cli to be "SW1(config-if-range)" and will allow us to configure all interfaces 5 - 12. 
+
+so to shut them down we would enter the range and enter *shutdown*
+
+we could also do "description ## not in use ##"
+
+
+we can also do stuff like this: **int range f0/5 - 6, f0/9 - 12** 
+
+this will allow us to configure interfaces 5,6,9,10,11,12 at the same time
+
+
+these ranges will work the same with any command so when we enter a range we could turn them on change their duplex or speed etc. the same normal options just applied to many interfaces at once
+
+
+
+Full/Half Duplex
+
+half duplex - the device will NOT send and receive data at the same time. if its sending a frame it must wait before recieving a frame
+
+full duplex - the device can send and recieve data at the same time and never has to wait 
+
+full duplex is of course prefered. in modern networks that use switches all devices can do full duplex
+
+
+
+Where is half duplex used? rarely anywhere (its old and not used much more)
+
+LAN Hub - this is sort of a much simpler predicessor to the modern switch. its an old network device. its just a repeater, any frame it recieves it floods with a broadcast to all its interfaces besides the one the frame was recieved on
+
+so if the hub recieves 2 frames from 2 different machiens at once, it will flood the network with both frames at once and could cause a collision where 2 frames are sent over an itnerface at the same time. this will make the end device recieving these 2 frames that collided not recieve both frames in one piece, theyll be messed up and give us issues. basically 2 electrical signals being sent down the same wrires at once, of course they will jumble
+
+all devices connected to a hub are part of a *collision domain* any frames a PC sends could collide with frames sent by any other devices thats part of the collision domain 
+
+to deal with this in a half duplex enviornment we use **CSMA/CD**
+
+**CSMA/CD** = Carrier Sense Multiple Access with Collision Detection
+
+how it works:
+before sending frames, devices lsiten to the collision domain until they detect that other devices are NOT sending frames
+
+if a collision does occur(which can still happen) the device sends a jamming signal to inform other devices of the collision 
+
+each device will wait for a random amounmt of time before sending again 
+
+this repeats forever
+
+hubs operate at layer 1 - just repeating the signals they recieve 
+
+
+with switches, each switch interface along with the end device its connected to is ITS OWN COLLISION DOMAIN. so there are as many collision domains as their are end devices. this means they dont have to worry if other devices are sending data 
+
+collisions can still happen with switches but its rare and usually happen from bad configs
+
+
+
+Speed/Duplex Autonegotiation 
+
+interfaces that can run at different speeds have default settings of speed *auto* and duplex *auto*
+
+itnerfaces advertise their capabilities to the connected device adn they negotiate the BEST speed and duplex setttings that they are both capable of
+
+
+what if autonegotiation is disabled on the device connected to the switch?
+
+Speed - the switch will try to sense the speed that the other device is operating at. if it fails to do so it will use the slowest supported speed
+
+duplex - if the speed is 10 or 100 Mbps, the switch will use half duplex, if the speed is 1000 Mbps or greater, use full duplex
+
+if we disable autonegotiation on a device it could lead to problems. for example consider an end device that has speed of 100 and is set to do full duplex, but has auto negotiotion disabled. the switch senses the speed correctly, 100Mbps, so according to the rules the switch sets duplex to half for that interface. so the interface is half duplex but the connected machine is full. this will cause collisions and will be bad.
+
+****auto negotiation should be on for ALL devices in a network****
+
+
+
+Interface Errors 
+
+the switch will find some errros which can be seen w/ **show interfaces <interface>**
+
+some important info in the sh int <int> output:
+
+runts - there will be a count for runts in the output which are just frames that are smaller than the min frame size (64 bytes)
+
+giants - another count in the output, counts frames that are larger than max frame size (1518 bytes)
+
+CRC - counts all frames that failed the CRC check (CRC is in ethernet FCS trailer)
+
+Frame - counts frames that have illegal or incorrect format (due to error)
+
+input errors - total of various counters such as the 4 above
+
+output errors - count of frames that the switch tried to send but failed due to an error
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

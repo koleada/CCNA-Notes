@@ -1,0 +1,111 @@
+Day 8 - IPv4 Addressing Part 2
+
+the useable class A first octet range is 1-126
+
+
+Max Hosts per Network 
+
+ex: 192.168.1.0/24(netwrok addr) -> 192.168.1.255/24(broadcast addr) -> host portion is 8 bits so max hosts is 2^8=256-2(exclud broadcast+network addr) = 254 useable addresses
+
+
+ex: 172.16.0.0/16(netwrok addr) -> 172.16.255.255/16(broadcast addr) so 2^16 - 2 = 65534
+
+ex 10.0.0.0/8 - 10.255.255.255/8 2^24 - 2 = 16777214
+
+**general formula: max hosts = 2^n - 2 (n=number of host bits)**
+
+
+
+first and last useable addr:
+
+ex 192.168.1.0/24 -> first:192.168.1.1 last:192.16.1.254
+
+ex 172.16.0.0/16 -> first:172.16.0.1 last:172.16.255.254
+
+ex 10.0.0.0/8 -> first:10.0.0.1 last:10.255.255.254
+
+
+
+
+Configuring Cisco Router w/ IPs
+
+consider a network with a central router that has 2 switches plugged in to it. Each one on a different interface and thus in a different LAN. so 3 LANs in total. 
+
+LAN1 has a network addr of 10.0.0.0/8 
+LAN2 has a netwrok addr of 172.16.0.0/16
+LAN3 has network addr of 192.168.0.0/24
+
+lets see how to configure this
+
+we frist get into the console of the router and enter priv EXEC mode by entering "enable"
+
+*show ip interface breif* - this allows us to see the status of all interfaces and the IP addresses assigned to each. it will list all interfaces on the router along with columns for IP-Address, Method, Status and Protocol 
+
+method column - indicates the method by which the interface was assigned an IP
+status - basically the L1 status of the interface. if there is a cable running from the interface to another device, the status column should say its up, otherwise it should say its down (says "administratively down" by default here)
+Protcol - this column refers to the layer 2 status, eg is ethernet functioning properly between the router and the connected device. (should be 'up' after we configure (down otherwise))
+
+
+Configuring Interface:
+
+first enter global config mode by entering "conf t"
+
+we then enter **interface gigabitethernet0/0** (gigabiteth 0/0 is the interface we want to configure)
+
+when we enter this the terminal prompt changes from "Router(config)" to "Router(config-if)"
+
+this puts us into interface configuration mode
+
+to set the IP for that interface we use **ip address <last useable> <subnet mask>** where the subnet mask must be wrote out as octets
+
+so to set up a class A address (/8 subnet) we would do **ip address 10.255.255.254 255.0.0.0**
+to do a class C wed do **ip add 192.168.0.254 255.255.255.0**
+***THE IP ADDRESS SUPPLIED IS THE IP OF THE INTERFACE ITSELF, it can be any useable IP address, common approach is to just use the last useable address. this IP is the *Default Gateway* **
+
+then we enter **no shutdown** => this is the command to enable the interface
+
+if we do this and then do "show ip interface breif" we will see the IP we set, the method will be "manual", status will be "up" and protocol will be "up"
+
+
+
+**show interfaces <interface>** - gives us a ton of information (primarily L1 and L2) on the interface we specify. includes the mac, the IP we configured, subnet and way more 
+
+**show interfaces description** - similar to show interfaces breif command but this also outputs a column called "Description". a description for each interface can be very useful 
+
+
+how to add description to an interface:
+
+in global config mode enter **int g0/0**
+
+to set the description we do **description <description>** 
+
+
+
+configuring end device IP after our interfaces are configured
+
+- we first have to ensure the default gateway is properly set on the end device. the default gateway is simply the IP address of the router interface used for the network the device is on. 
+
+
+
+quiz:
+
+1. pc has IP of 43.109.23.13/8
+
+network addr = 43.0.0.0
+max hosts = 2^24-2
+broadcast = 43.255.255.255
+first useable = 43.0.0.1
+last useable = 43.255.255.254
+
+
+2. ip of 129.221.23.13/16
+
+network addr = 129.221.0.0
+max hosts = 2^16-2
+broadcast = 129.221.255.255
+first = 129.221.0.1
+last = 129.221.255.254
+
+
+
+

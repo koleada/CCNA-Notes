@@ -1,0 +1,177 @@
+OSI Model and TCP/IP Suite
+
+Both of these are netowrking models. 
+
+Networking models categorize and provide a structure for networking protocols and standards. 
+
+networking protocol - a set of rules defining how netwokr devices and software should work 
+
+Network devices and technology must be standardize so all different products can communicate. we exect any type of server to communicate with any client machine. 
+
+
+
+
+OSI Model: 
+
+OSI - Open Systems Interconnection  
+
+conceptual model that categorizes and standardizes the differnet netowrk functions 
+
+created by ISO (internation org for standardization)
+
+divided into 7 layers - they all work together to create a netowrk
+
+
+layer 7 - application layer
+closest layer to the end user
+http and https are layer 7 protocols (interacts with web apps, browsers etc)
+layer 7 protocols are protocols that interface with software applications
+
+
+***
+Sending and Receiving Data (OSI Model Perspective):
+data we want to send will begin on layer 7 and proceeed dwon the osi model, each layer (BESIDES PHYSICAL) will encapusalte the original data, adding a bit of new data. it will then reach physical get turned into electrical signal and sent to the destination. When the destination machine gets our data, the data will proceed up the OSI model, each layer will remove something from the data. which is called de-encapsulation. eventually the original data we sent will reach the application layer on the destination machine. 
+***
+
+Bot encapsulation and de-encapsulation are **adjacent layer interactions**, where layers that are next to one another sort of work togeter
+
+the communication between the two application layers on the source and destination machines is called **same-layer interaction**
+
+
+Layer 6 - presentation layer:
+data from an application is in application format, which tat layer 7 app understands. the data must be translated into a new format to be sent over the network
+
+the presentation layers job is to translate between application and network formats
+
+for example encryption of data when it is sent and decryption when the data is recieved. 
+
+also translates between different application layer formats.
+
+
+Layer 5 - session layer:
+
+controls dialouges aka sessions between communicating hosts. 
+
+establishes manages and terminates connections between the local application(eg web browser) and the remote application (eg youtube)
+
+
+
+network engineers dont really work with these top 3 layers. the top 3 layers are moreso used by developers who make apps 
+
+
+*** the top 3 layers get the data prepared, the bottom 4 layers do the work to send/recieve data over the network 
+
+
+layer 4 - transport layer:
+segments and reassembles data for communications between hosts
+
+breaks large pieces of data into smaller segments that are easier to sen dover the network and are leess likely to cause transportation problems if errors occur. 
+
+provided host-to-host (aka end to end) communication. also process to process communication for apps. 
+
+the transport layer adds a layer 4 header to the data that originated at the application layer. the prepared data that went through the top 3 layers wit te L4 header on it is called a **segment**. if data being sent is large enough te data will be split and a L4 layer will be placed on each chunk
+
+
+
+layer 3 - network layer 
+
+provides connectivity between end hosts on different networks (eg outside of the same LAN)
+
+provides logical addressing (IP addresses)
+
+provided path selection between source and destination 
+
+routers operate at layer 3 
+
+this layer will add a L3 header in front of the L4 layer. this L3 headers contains info such as source and dest. IPs 
+
+the combinations of our original data + L4 header + L3 header is called a packet
+
+
+
+Layer 2 - data link layer:
+
+provides node to node connectivity and data transfer (for example, PC to switch, switch to router, router to router)
+
+defines how data is formatted for transmission over physical medium (eg copper wire)
+
+detects and possibly correct physical layer errors
+
+uses layer 2 addressing (MAC addr)
+ 
+switches operate at layer 2 - they look at the MAC addrs to determine where to send data. 
+
+this layer also adds a L2 header and trailer - *****once this is added our entire piece of data is called a frame (this includes og data, L4 header, L3 header, L2 header and trailer)*****
+
+***the physical layer does not encapsulate the data*** further so the frame is what gets sent over the wire
+
+
+
+Layer 1 - physical layer
+
+defines physical characteristics of medium used to transfer data between devices 
+
+for example: voltage levels, max transmission distances, physical connectors, cable specs et
+
+digital bits and coverted into electrical signals (for wired connections) or radio signals (for wireless connections) 
+
+all information in the day 1 video is related to layer 1
+
+
+
+once our frame reaches the destination, each layer removes the corresonding headers (or trailer) until we are left with the plain data at te destinations application layer
+
+********************************
+layer 7 data = data
+
+data + L4 header = segment
+
+segment + L3 header = packet 
+
+packet + L2 header/trailer = frame
+********************************
+
+all of these different names (segment, packet, frame) are called **Protocol Data Units (PDUs)**
+
+layer 1 PDU is a bit
+
+
+OSI model acronym - All People Seem To Need Data Processing (goes from layer 7 to layer 1)
+
+
+--------------------------------------------------------------------------------------------
+
+
+TCP/IP Suite:
+
+conceptual model and set of communications protocols used in te internet and other netowrks. 
+
+known as TCP/IP because those are 2 foundational protocols in the suite
+
+deleveloped by DARPA
+
+similar to OSI but less layers
+
+this is the model actually in use in modern networks
+
+
+TCP/IP has 4 layers;
+
+layer 4 - application - this layer is equal to the layer 5, 6 and 7 of the osi model. its essentially 1 combined layer
+layer 3 - transport (same as OSI)
+layer 2 - internet layer (basically netowrk layer of OSI)
+layer 1 - link layer (basically layer 1 and 2 of the OSI model combined)
+
+
+
+
+
+
+
+
+
+
+
+
+
+

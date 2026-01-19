@@ -1,0 +1,344 @@
+Day 23 - EtherChannel
+
+Lets say we have 2 switches, ASW1 and DSW1 that are connected and ASW1 has 40 connected hosts that all need to reach the internet 
+
+ASW = Access Layer Switches - a switch that end hosts connect to 
+
+DSW = Distribution layer switch - a switch that access layer switches connect to
+
+the admin notices the connection to DSW1 is congested and believes he should add another link to increase the bandwith so it can support of all the end hosts 
+
+so there are now 2 cables connecting ASW1 and DSW1. 
+
+the connection in still congested so the admin decides to add another link, so 3 cables connecting the switches now in total 
+
+the total bandwith of the end hosts is still greater than the bandwith of the links between the 2 switches which is ok, because all hosts wont be constatly communicating to the itnernet at the same exact time
+
+when the bandwith of the interfaces connected to end hosts is greater than the bandwith of the connection to the distribution Switch(es), this is called ****oversubscription**** some oversubscription is acceptable but too much will cause congestion. 
+
+since the congestion was not fixed by using three links the admin decides to add a 4th link
+
+even with the 4 links, the connection is just as congested as it originally was
+
+why is this?
+
+so we have 2 switches with 4 links connecting them. the admin looks at the connected interfaces and sees all the connected interfaces on DSW1 are green but on ASW1 only 1 is green and the remaining 3 are orange. 
+
+If we connect switches with mutliple links, all besdies 1 will be in the blocking state, effectively shutting it down. 
+
+if all interfaces were forwarding, L2 loops would form between ASW1 and DSW1 leading to broadcast storms. 
+
+other links will be unused unless the active link fails, in that case one of the inactive links will start to forward. 
+
+
+
+An EtherChannel is represented in network diagrams by drawing a circle around interfaces that are grouped together. 
+
+EtherChannel groups multiple interfaces together to act as a single interface. 
+
+STP will treat this group as a single interface. 
+
+so after creating an EtherChannel for the 4 thinks, the admin will see all interfaces are green indicating theyre up/up
+
+this will not cause L2 loops since the group of links behaves as a singel link. 
+
+
+ex. a PC (connected to ASW1) sends a broadcast frame. ASW1 will flood this frame out of all of its interfaces. so all connected PCs will recieve the frame and DSW1 will only RECIEVE 1 BROADCAST FRAME even tho there are 4 links (interfaces) connecting ASW1 and DSW1 because all of these links act as a single connection 
+
+Traffic using the EtherChannel will be load balanced among the physical interfaces in the group. an algo is used to determine which traffic will use which physical interface (more details on this later. )
+
+once DSW1 receives the broadcast frame, it will flood it out all interfaces besdies the one it was recieved on. so since all 4 links between the switches are treated as a single link, DSW1 will NOT forward the broadcast frame back to ASW1. 
+
+
+VLANs - multiple PCs can be connected to the same switch and thus be on the same LAN but we can use VLANs to virtually divide the PCs essentially making them behave as tho they are in different LANs. 
+
+EtherChannel - in our example earlier, the 4 links between ASW1 and DSW1 are all on separate physical interfaces but with EtherChannel they form a single virtual interface. 
+
+
+Different Names For EtherChannel:
+
+- Port Channel 
+- LAG (Link Aggregation Group)
+
+
+
+EtherChannel Load-Balancing
+
+- EtherChannel load balances based on 'flows'
+
+- a flow is a communication between 2 nodes in the network 
+
+- Frames in the same flow will be forwarded using the same physical interface
+
+- if frames in the same flow were forwarded using differnt physical interfaces, some frames may arrive at the destination out of order which can cause problems
+
+
+So overall load balancing is done by using different physical interfaces for different flows. 
+
+there is a calculation/algo ran to determine what physical interface to use for a given flow
+
+we can change what inputs are accounted for in the interface selection algo. 
+
+Inputs that can be used:
+	- source MAC - all frames w/ same source MAC will use same interface in the EtherChannel
+	- Dest MAC - all frames w/ same dest MAC will use same interface in the EtherChannel
+	- source and dest MAC - all frames w/ specified source and dest will go over the same interface in the Ethernet Channel
+	- source IP
+	- dest IP
+	- source and dest IP
+
+some switches may only support some of the above methods
+
+
+
+EtherChannel Load-Balancing Config:
+
+**show etherchannel load-balance** - displays current load-balancing method
+
+- If an IP packet is not encapsulated in the Ethernet frame, there is no source/dest IP that can be used for the calculation so switches will typically use the source or dest MAC in these cases. this config can also be seen in the output of the above command
+
+
+to change load-balance method: 
+
+1. enter global config
+2. port-channel load-balance <method> - changes the method. ex method could be "src-dst-mac"
+
+
+**port-channel load-balance ?** - shows all load balance methods available on a given device
+
+
+**keep in mind to view load-balance info we use a command that inlcudes "etherchannel" but to change the load-balance method we use a command that includes "port-channel" so be very careful
+
+
+
+Creating an EtherChannel Between Switches:
+
+3 methods of EtherChannel config on Cisco switches:
+
+1. PAgP (Port Aggregation Protocol) - cisco proprietary protocol (only can be used on cisco switches eg both connected switches MUST BE CISCO MADE). Dynamicall negotiates the creation/maintenance of the EtherChannel (like DTP does for trunks). 
+
+2. LACP (Link Aggregation Control Protocol) - Industry Standard protocol (IEEE 802.3ad). Dynamically negotiates the creation/maintenance of the EtherChannel (like DTP does for trunks). since this isnt cisco proprietary it is the *perferred method* because it can be used to set up EtherChannels for any types of switches
+
+3. Static EtherChannel - a protocol isnt used to determine if an EtherChannel should be formed. Interface are statically configured to form an EtherChannel. This method is typically avoided because we want switches to dyanmically maintain the EtherChannel for example we want switches to remove an interface from an EtherChannel if there is an issue with one interface. 
+
+*up to 8 interfaces can be formed into a single EtherChannel (LACP allows up to 16, but only 8 will be active, the other 8 will be in standby mode, waiting for an active interface to fail)
+
+
+
+PAgP Config 
+
+*int range <int> - <range>* : best to configure all EtherChannel interfaces at once bc their configs must match
+
+*channel-group <number> mode ?* - shows options for different modes. the virtual int ID is just a number
+
+
+*channel-group <number> mode <mode>*
+
+
+*channel-group 1 mode desirable* - desirable enabled PAgP unconditionally there are a 4 other options too
+
+
+of all the modes 2 are for PAgP - *auto* and *desirable*
+
+auto - enabled PAgP only if a PAgP device is detected
+
+auto and desirable work very similar to what we saw with DTP.
+
+****************
+2 switches both set to auto = NO EtherChannel
+
+1 switch auto, 1 desirable = EtherChannel
+
+2 switches desirable = EtherChannel 
+****************
+
+*after we set up the EtherChannel we can run *sh ip int br* and atthe bottom we should see Port-channel1 in up/up state. where 1 is the virutal int id number we specified in the config command
+
+
+*the channel-group number (virtual int id) must match for all member interface on the SAME SWITCH. However, it does not have to match the channel-group number on the other switch. (eg channel-group 1 on ASW1 can form an EtherChannel with channel-group 2 on DSW1)
+
+since we can have multiple channel groups on one switch we need to specify a numebr to ID them similar to vlans. 
+
+
+
+LACP Config:
+
+same command just different mode names. 
+
+there are 2 modes for LACP - *active* and *passive*
+
+active is basically desirable 
+
+passive is basically auto
+
+************
+2 passive switches = NO EtherChannel
+
+1 active, 1 passive = EtherChannel
+
+2 active = EtherChannel 
+************
+
+if we create passive interfaces the port channel will still be created it just wont actually be working unless 1 side is configured in active mode. 
+
+
+
+Static EtherChannel Config 
+
+only 1 mode for this 
+
+*on* - manually tells the interfaces to form an etherchannel 
+
+forms a port channel interface just like the others did
+
+On mode only works with on mode (eg On + desirable or on + active will NOT work)
+
+
+
+*channel-protocol ?* - this manually configures the EtherChannel negotiation protocol that the memeber interfaces should use. **must run this from interface or interface range config mode**
+
+its not a very useful command because we dont have to configure it 
+
+eg if we use *channel-group 1 mode passive* all interfaces this command is ran on will automatically use LACP. so kind of no point in using this command
+
+2 options for this command - lacp and pagp
+
+*channel -protocol lacp* 
+*channel-group 1 mode desirable* 
+
+if we run these 2 commands starting with setting LACP as the protoocl, well get an error that says "command rejected channel protoocl mismatch" because desirable is used for PAgP and we manually configured LACP. 
+
+*channel-group 1 mode on* - this would also get rejected for the same reasons. 
+
+*channel-group 1 mode active* - this would work since its LACP. 
+
+
+
+Once we configure the EtherChannel in whatever mode we choose, we can then configure the Port-Channel interface itself. 
+
+so once we have the EtherChannel configured wwe can do:
+
+1. *interface port-channel 1* - enter if config for the port channel
+2. *switchport trunk encapsulation dot1q* 
+3. *switchport mode trunk* 
+4. do sh int trunk
+
+so this configures the entire port-channel as a trunk
+
+the commands we run on the port channel will automatically be applied to each of the physical member interfaces 
+
+
+
+- member interfaces (physical interfaces in the ether channel) must have matching configs 
+	- same duplex (full/half)
+	- same speed
+	- same switchport mode (access/trunk)
+	- same allowed VLANs/native VLAN (for trunk interfaces)
+
+- if an interfaces configs do not match the others it will excluded from the etherchannel 
+
+
+**show etherchannel summary** - lists all port channels on the switch and what physical interfaces are a member of each. for each port channel and physical interface there will be flags next to them which are defined at the top of the command output. these basically provide info on the port channels / physical interfaces
+
+in a working port-channel we want to see (SU) flags for port channel (which means L2 and in use respectively) and (P) for the interfaces (which indicates these interfaces are bundled in the port-channel)
+
+
+if we shut down the port channel interface we will see the flag (D) on the port channel and physical interfaces which means Down.
+
+if we change once of the physical interfaces switchport modes to access while the rest are trunk we will see lowercase 's' flag. This mwans 'suspended'. so only that one interface is suspended but the port channel will still be up, just using only the remaining interfaces
+ 
+
+**show etherchannel port-channel** - this shows the numebr of ports in the port-channel, what protocol is used and other info. one important piece of info that can be seen from this command but not etherchannel summary is *channel group mode* so thsi will tell us if each port is active, passive, on, desirable or auto.
+
+(show etherchannel summary is def going to be the more used command but the etherchannel port-channel is still useful)
+
+
+How is Spanning Tree Affected when EtherChannel is configured?
+
+- Only the port channel interface will appear in the output of *sh spann*. the physical interfaces will NOT appear in the output of this command. this is because STP is treating the port channel as a single link/interface
+
+
+
+Layer 3 EtherChannel
+
+in this example we still have the same structure with ASW1 and DSW1 where ASW1 has the hosts (since its an access layer switch). however these switches are now both multilayer switches meaning theyre aware of L2 and L3.
+
+- instead of an L2 connection between them well use an L3 connection. Modern network design often leans toward using L3 connections between switches becasue spanning-tree wont be an issue anywjere in the network. we could have 4 switches interconnected in a mesh and connecting them with L3 ports allows us to have all interfaces up and running, STP would not have to disable any of them. 
+
+but doesnt EtherChannel mean that no ports need to be blocked by STP?
+
+- well were just looking at a conenction between 2 switches right now. if multiple switches are connected (eg 4) in a square shape where each connection is an EtherChannel, this would still open our network up to loops. if we dont block any ports loops will still occur so STP will end up blocking one port-channel interface in the topology. 
+
+however, if all connections between switches were made with routed ports there is no need to run STP at all since routed ports do not forward broadcasts so no L2 loops can be formed. 
+
+(remeber: configure routed port w/ *no switchport*)
+
+
+How to configure L3 EtherChannel 
+
+- enter if-range config mode
+
+- *no switchport* - make all interfaces in the range routed ports
+
+- *channel-group 1 mode active* 
+
+we can do *sh running config* to see the config of our port-channel and its memeber ints
+
+if we run this after our config well see that the Port-channel1 interface has *no switchport* applied to it automatically since we ran that command on all memeber interfaces. 
+
+since were using L3 interfaces we need an IP addr for the interface. ***we will of course configure this on the port-channel interface itself***
+
+**int po1**
+**ip addr <ip> <subnet-mask>**
+
+if we run **sh etherchannel summary** we will really see only 1 difference. the difference is in the flags for the PO1 interface. before we saw (SU) flags but now we see (RU) where R signfies its an L3 etherchannel.
+
+when we run *sh ip int br* we will see the IP we configured on Port-channel1. 
+
+so ASW1 and DSW1 are essentially connected as routers would be. they are connected at layer3 and STP is not running on the conenction between them. however, just like with the L2 etherchannel, traffic will be load balanced over the memeber interfaces. 
+
+
+
+Commands:
+
+*port-channel load-balance mode* - configs the etherchannel laod balancing method 
+
+*sh etherchannel load-balance* - displays load balancing info
+
+*channel-group <number> mode {desirable|auto|active|passive|on}* - configs mode
+
+*sh etherchannel summary* - displays a summary of etherchannels on the switch
+
+*sh etherchannel port-channel* - displayed more detailed info on port channel ints
+
+
+
+****for multilayer switch to perform routing we must enabled ip routing with *ip routing*
+
+
+
+*sh cdp neighbors* - cdp is a cisco proprietary protocol. this command will give us info on what switches/devices are connected including the local interface being used to connect a device and what interface is being used by this connection on the connected device
+
+
+*sh interfaces trunk* - shows trunk ports and what encapsulation they run (ISL or dot1q) among other info
+
+
+*show spanning-tree* - provides STP info for native vlan i belive
+
+**sh spanning-tree vlan <vlan-num> - shows STP info for a specific vlan
+
+
+bandwidth for a connection = total Mbps/Gbps of links connecting the 2 devices. eg if we have a connection between 2 devices with 2 fastEthernet member ports the total bandwidth would be 200Mbps (100Mbps per fast eth link). of course this 200Mbps bandwidth would not be fully available by default since STP will block one of the interfaces. However, if we set up a etherChannel we will be able to get the full bandwidth.
+
+
+
+
+
+
+
+
+
+
+
+
+

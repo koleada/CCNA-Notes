@@ -1,0 +1,85 @@
+Day 21 - STP Toolkit part 1 - Portfast
+
+
+what problem does portfast solve? 
+
+- when a switch gets connected to a host the switchport becomes up/up but it cant send/recieve data yet
+
+- it is a designated port but will take 30 seconds before entering the forwarding state (15 lsitening 15 learning)
+
+- this leads to poor user expierence and is not even necessary since L2 loops cannot happen between a switch and a pc/end host
+
+
+How does portfast solve the problem?
+
+- when portfast is configure on a port that port will immediately enter the forwarding state when connected to another device, bypassing listening and learning states
+
+
+Portfast can be configured in 2 ways
+
+1. in int config mode enter *spanning-tree portfast*
+
+2. in global config enter *span portfast default* - enabled on ALL ACCESS PORTS
+
+
+**portfast should NOT be configure on ports connected to othe swiches or temporary L2 loops can occur
+
+*even if u enter *spann portfast* on a trunk port it will not be active
+
+
+*sh spann interface <int> detail* gives a bunch of STP info for specified port. 
+
+this includes the 2 portfast modes - *edge* and *network*
+
+network mode is used for bridge assurance whihc is not a CCNA topic
+
+edge is the portfast well work with and is default
+
+
+***if we enabled portfast default (applies to all access ports) and want to disable portfast on certain ports we enter if config for the port and enter *spann portfast disable* we should do this if we connect 2 switches via an access link*
+
+
+portfast on trunk ports:
+
+- some situations where this is valid
+
+- standard portfast config commands only enabled portfast on ACCESS PORTS
+
+ex. we have a switch connected to a router via ROAS (a trunk link). we also have a virtualization server connected to the switch that has a bunhc of VMs on different VLANs. the virt server is also connected via a trunk which is typical for virt servers. there is also a normal pc connected to the switch 
+
+a router does not flood frames like a switch so it will NOT cause L2 loops. thus we can enable portfast on a switch-router trunk
+
+we can configure portfast on a trunk w/ the following:
+
+from if-config enter **spanning-tree portfast trunk** 
+
+this will put the port in portfast edge trunk mode
+
+
+
+Portfast edge:
+
+in modern cisco switches if we use the commands discussed in this lecture, the devcie will automatically add the *edge* keyword to the config
+
+eg typing *spann portfast* will basically automatically be converted to *spann portfast edge* by the switch 
+
+if we do *spann portfast trunk* it will be ran as *spann portfast edge trunk* and so forth
+
+can use either version of commands. edge will always be added so its the same
+
+
+if we want to use network mode we specify that in the commands (replacing edge keyword)
+
+
+*spanning-tree portfast disable does not use the edge keyword
+
+
+
+
+
+
+
+
+
+
+

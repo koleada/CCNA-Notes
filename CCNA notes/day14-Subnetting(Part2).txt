@@ -1,0 +1,213 @@
+Day 14 Subnetting part 2
+
+subnetting trick 
+
+192.168.1.0/26
+
+11000000.10101000.00000001.00|000000
+
+the first 2 bits of the final octet is the network portion and the final 6 bits are the host portion 
+
+.00 | 000000
+
+
+all we have to do to find network addresses for multiple subnets is choose the range (eg /26) that fits the number of devices/subnets we need. we then get the total number of IPs associated with that particular range (eg for /26 there are 2^6=64 total addresses in that range including the network and broadcast) we than just add 64 to get the network addresss of the other subnets. so first subnet would be 192.168.1.0 for example, the network addr of the next would be 192.168.1.64 and so forth 
+
+
+
+subnetting ex 
+
+192.168.255.0/24 => divide this network into 5 subnets of equal size
+
+*no number of hosts specified so we just make the largest possible subnets given we need 5 and have /24 addr space to work with
+
+/26 makes 4 subnets of equal size out of a class C (/24) address space. since we need 5 /27 should work.
+
+**to get the # of subnets we can make we do **2^(#network bits)***  (to get useable addrs we do 2^(#host bits))**
+
+eg /26 has 6 host bits, and thus has 2 network bits. 2^2=4, so 4 total subnets cna be made w/ class C addr space 
+
+total # addrs = 2^5 = 32 
+# subnets = 2^3 = 8 possible subnets 
+
+/27 is the most # of hosts we can have while still having 5 subnets in class C addr space
+
+5 subnet's network addrs 
+1. 192.168.255.0/27
+2. 192.169.255.32/27
+3. 192.169.255.64/27
+4. 192.169.255.96/27
+5. 192.169.255.128/27
+
+we would then have 3 remaining subnets 
+
+
+
+different subnetting ex
+
+what subnet does 192.168.5.57/27 belong to (w/ a picture of a computer w/ that specified IP conncted to a swtich thats connected to a router)
+
+subnet id: _________/27
+
+/27 = 32 addrs per subnet 
+
+subnet 1 = 192.168.5.0-192.168.5.31
+subnet 2 = 192.168.5.32 - 192.168.5.63  specifeid IP is in this range
+
+so the specified IP would belong to 192.168.5.32/28
+
+another way to solve:
+
+192.168.5.57 = 11000000.10101000.00000101.001|11001
+
+/27 means first 3 bits of last octet are network bits. do get the network address we just change **all host bits** to 0s 
+
+so last octet would go to .00100000 and this would be our network addr which in this case is .32, so again the network addr is 192.168.5.32
+
+
+
+ex. what subnet does host 192.168.29.219/29 belong to 
+
+only 3 host bits in last octet 2^3 = 8 hosts per subnet
+
+last octet = .11011 | 011
+
+so network addr = .11011000 = .216
+
+final network addr = 192.168.29.216/29
+
+
+
+Subnets/Hosts (Class C)
+
+prefix	#subnet's	#hosts
+/25		2 			126
+/26 	4 			62
+/27		8 			30
+/28 	16 			14
+/29		32			6
+/30		64			2 
+/31		128			0(2)  //useable for p2p network
+/32		256			0(1)  //can be used to identify a single host in some circumstances
+
+
+
+Subnetting class B networks
+
+- many more host bits so can be used to make much larger netowrks or a lot mroe networks but the subnettting process is still the same 
+
+we have a 172.16.0.0/16 network and are asked to create 80 subnets for different company LANs. what prefix should be used? 
+
+172.16 || 0.0
+
+2^(#borrowed bits) = #subnets 
+
+so /17 has 1 borrowed bit (1 bit excluded from host bits) 2^1=2 subnets
+
+/20 has 4 borrwowed bits so 2^4=16
+
+/22 = 2^6 = 64
+
+/23 = 2^7 = 128  // this is what we have to use to make 80 subnets 
+
+
+
+ex 172.22.0.0/16 network, need 500 subnets what prefix to use?
+
+/24 = 2^8 = 256
+/25 = 2^9 = 512
+
+so /25
+
+
+ex 172.18.0.0/16 need 250 subnets w/ same # hosts per subnet what prefix?
+
+/24
+ 
+
+ex what host does 172.25.217.192/21 belong to 
+
+we know its class B again 
+
+.217.192 = 11011001.11000000
+
+5 borrowed bits so split like this: 11011 | 001.11000000
+
+so network addr = 11011000.00000000
+
+= 172.25.216.0/21
+
+
+
+
+QUIZ
+
+1. 172.30.0.0/16 need 100 subnets w/ 500 hosts per subnet what prefix? 
+
+/18 = 2 borrowed = 2^2 = 4 subnets
+
+/20 = 4 borrowed = 2^4 = 16 subnets
+
+/22 = 2^6 = 64
+
+/23 = 2^7 = 128 - this fits # of subnets lets check # hosts
+
+/23 so 32-23 = 9 host bits so 2^(9)-2  = 510 so this works perfect
+
+
+
+2. what subnet does 172.21.111.201/20 belong to 
+
+.111.201 = .0110 | 1111.11001001
+
+so network addr = .01100000.00000000 = .96.0 so 172.21.96.0/20
+
+
+3. what is broadcast addr of network 192.168.91.78/26 belongs to ?
+
+.91.78
+
+.78 = .01 | 001110
+
+so network is .91.64 
+
+/26 so 6 host bits = 2^6 total addrs = 64
+
+so broadcast would be 192.168.91.127
+
+
+4. divide 172.16.0.0/16 into 4 equal subnets find network and broadcast of second subject
+
+/18 = 2 borrowed = 2^2 = 4 
+
+/18 = 16-2 host bits = 14 host bits -> 2^14 = 16384 total addrs per subnet
+
+172.16.0.0 is network of subnet 1 so last 2 octets are 00|000000.00000000
+ 
+to get second subnet network addr all we do is change the rightmost host bit to a 1 so the last 2 octets would be .01|000000.000000 = .64.0 
+
+(the next subnet would be .10000000.00000000 = .128.0 and the final would be (.11000000.0 which is .192.0)
+
+so now that we have the network addr, to get the broadcast all we do is change *******ALL HOST BITS****** from 0 to 1 which gives us .01|111111.11111111 = .127.255
+
+
+so for subnet 2, network = 172.16.64.0 and broadcast is 172.16.127.255
+
+
+
+5. 172.30.0.0/16 divided into subnets of 1000 hosts each how many subnets can be made
+
+
+/20 = 12 host bits = 2^(12)-2=4094
+/22 = 10 host bits = 2^10-2 = 1022 hosts / subnet == this is what wed have to use
+
+/22 = 6 borrowed = 2^6 = 64 subnets 
+
+
+
+
+
+
+
+
+
